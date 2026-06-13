@@ -1,5 +1,6 @@
 import db from "./db";
 import { embed, cosine, fromBuffer } from "./embeddings";
+import { rerank } from "./rerank";
 
 export interface RetrievedChunk {
   n: number; // citation number
@@ -22,13 +23,53 @@ interface ChunkRow {
   notebook_title: string | null;
 }
 
-// Brute-force cosine over chunks; notebookId = null searches every notebook.
-// Corpora are small (thousands of chunks), so this is fast and needs no
-// vector database.
+// Hybrid retrieval, research-backed pipeline:
+//   vector (cosine) + keyword (BM25/FTS5) → Reciprocal Rank Fusion
+//   → cross-encoder rerank → top-K.
+// Set HYBRID=false in retrieveLegacy for an A/B baseline (used by the eval).
+const CANDIDATES = 40; // pool size handed to the reranker (~50 is the sweet spot)
+const RRF_K = 60;
+
+// Build a safe FTS5 MATCH expression from free text: alnum tokens, OR-joined.
+function ftsQuery(query: string): string | null {
+  const tokens = (query.toLowerCase().match(/[a-z0-9]{2,}/g) ?? []).slice(0, 24);
+  if (tokens.length === 0) return null;
+  return [...new Set(tokens)].map((t) => `"${t}"`).join(" OR ");
+}
+
+function keywordRanked(notebookId: string | null, query: string, limit: number): string[] {
+  const expr = ftsQuery(query);
+  if (!expr) return [];
+  try {
+    const rows = db
+      .prepare(
+        `SELECT chunk_id FROM chunks_fts
+         WHERE chunks_fts MATCH ? ${notebookId ? "AND notebook_id = ?" : ""}
+         ORDER BY bm25(chunks_fts) LIMIT ?`
+      )
+      .all(...(notebookId ? [expr, notebookId, limit] : [expr, limit])) as { chunk_id: string }[];
+    return rows.map((r) => r.chunk_id);
+  } catch {
+    return []; // FTS hiccup → fall back to vector-only
+  }
+}
+
+// Reciprocal Rank Fusion over several ranked id lists.
+function rrf(lists: string[][]): string[] {
+  const scores = new Map<string, number>();
+  for (const list of lists) {
+    list.forEach((id, rank) => {
+      scores.set(id, (scores.get(id) ?? 0) + 1 / (RRF_K + rank));
+    });
+  }
+  return [...scores.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+}
+
 async function search(
   notebookId: string | null,
   query: string,
-  topK: number
+  topK: number,
+  hybrid = true
 ): Promise<RetrievedChunk[]> {
   const rows = db
     .prepare(
@@ -41,14 +82,37 @@ async function search(
     )
     .all(...(notebookId ? [notebookId] : [])) as ChunkRow[];
   if (rows.length === 0) return [];
+  const byId = new Map(rows.map((r) => [r.id, r]));
 
+  // 1) vector ranking
   const [qVec] = await embed([query]);
-  const scored = rows
-    .map((r) => ({ row: r, score: cosine(qVec, fromBuffer(r.embedding)) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, topK);
+  const vectorRanked = rows
+    .map((r) => ({ id: r.id, score: cosine(qVec, fromBuffer(r.embedding)) }))
+    .sort((a, b) => b.score - a.score);
+  const cosineById = new Map(vectorRanked.map((v) => [v.id, v.score]));
 
-  return scored.map(({ row, score }, i) => ({
+  let orderedIds: string[];
+  if (hybrid) {
+    // 2) keyword ranking + 3) RRF fusion → candidate pool
+    const keyword = keywordRanked(notebookId, query, CANDIDATES);
+    orderedIds = rrf([vectorRanked.slice(0, CANDIDATES).map((v) => v.id), keyword]).slice(
+      0,
+      CANDIDATES
+    );
+  } else {
+    orderedIds = vectorRanked.slice(0, CANDIDATES).map((v) => v.id);
+  }
+
+  const candidates = orderedIds.map((id) => byId.get(id)!).filter(Boolean);
+
+  // 4) cross-encoder rerank → top-K  (legacy/baseline skips it)
+  const finalRows = hybrid
+    ? (await rerank(query, candidates.map((c) => ({ id: c.id, text: c.text })), topK)).map(
+        (x) => byId.get(x.id)!
+      )
+    : candidates.slice(0, topK);
+
+  return finalRows.map((row, i) => ({
     n: i + 1,
     chunkId: row.id,
     sourceId: row.source_id,
@@ -57,7 +121,7 @@ async function search(
       ? {}
       : { notebookId: row.notebook_id, notebookTitle: row.notebook_title ?? undefined }),
     text: row.text,
-    score,
+    score: cosineById.get(row.id) ?? 0,
   }));
 }
 
@@ -66,3 +130,7 @@ export const retrieve = (notebookId: string, query: string, topK = 8) =>
 
 // Cross-notebook: results carry which notebook each excerpt came from.
 export const retrieveAll = (query: string, topK = 10) => search(null, query, topK);
+
+// Vector-only baseline (no keyword, no rerank) — for the A/B eval harness.
+export const retrieveLegacy = (notebookId: string | null, query: string, topK = 8) =>
+  search(notebookId, query, topK, false);

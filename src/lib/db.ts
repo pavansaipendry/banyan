@@ -87,5 +87,24 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 `);
 
+// Keyword index (BM25) for hybrid retrieval. A standalone FTS5 table kept in
+// sync with `chunks` via triggers; backfilled once for pre-existing rows.
+db.exec(`
+CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(chunk_id UNINDEXED, notebook_id UNINDEXED, text);
+CREATE TRIGGER IF NOT EXISTS chunks_fts_ai AFTER INSERT ON chunks BEGIN
+  INSERT INTO chunks_fts(chunk_id, notebook_id, text) VALUES (new.id, new.notebook_id, new.text);
+END;
+CREATE TRIGGER IF NOT EXISTS chunks_fts_ad AFTER DELETE ON chunks BEGIN
+  DELETE FROM chunks_fts WHERE chunk_id = old.id;
+END;
+`);
+{
+  const fts = (db.prepare(`SELECT COUNT(*) AS c FROM chunks_fts`).get() as { c: number }).c;
+  const ch = (db.prepare(`SELECT COUNT(*) AS c FROM chunks`).get() as { c: number }).c;
+  if (fts === 0 && ch > 0) {
+    db.exec(`INSERT INTO chunks_fts(chunk_id, notebook_id, text) SELECT id, notebook_id, text FROM chunks`);
+  }
+}
+
 export const newId = () => crypto.randomBytes(8).toString("hex");
 export default db;
