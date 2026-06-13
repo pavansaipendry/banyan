@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 import { IconKey } from "@/components/Icons";
 
@@ -34,6 +35,8 @@ function relativeTime(iso: string): string {
 }
 
 export default function AppHome() {
+  const router = useRouter();
+  const [me, setMe] = useState<{ name: string; email: string } | null>(null);
   const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
@@ -49,7 +52,17 @@ export default function AppHome() {
 
   useEffect(() => {
     load();
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setMe(d.user))
+      .catch(() => {});
   }, []);
+
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
 
   async function createNotebook() {
     if (!title.trim()) return;
@@ -105,12 +118,17 @@ export default function AppHome() {
               <h1 className="text-4xl font-semibold tracking-[-0.02em] text-ink">Banyan</h1>
             </div>
             <nav className="flex items-center gap-4 text-sm">
+              {me && (
+                <span className="text-faint hidden sm:inline" title={me.email}>
+                  {me.name}
+                </span>
+              )}
               <Link href="/settings" className="text-muted hover:text-ink transition">
                 Settings
               </Link>
-              <Link href="/" className="text-faint hover:text-ink transition">
+              <button onClick={signOut} className="text-faint hover:text-ink transition">
                 Sign out
-              </Link>
+              </button>
             </nav>
           </div>
           <p className="text-muted mt-3 max-w-xl leading-relaxed">

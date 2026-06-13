@@ -5,12 +5,38 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 
-// Mocked auth — Google + email/password are shown but not wired to a backend
-// yet. Every action just enters the app.
+// Real email/password auth (cookie session). Google is shown but not wired yet.
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const enter = () => router.push("/app");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const endpoint = mode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "something went wrong");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/") ? next : "/app");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "something went wrong");
+      setBusy(false);
+    }
+  }
 
   return (
     <main className="min-h-screen grid place-items-center px-6 relative overflow-clip">
@@ -35,7 +61,10 @@ export default function LoginPage() {
             {(["signin", "signup"] as const).map((m) => (
               <button
                 key={m}
-                onClick={() => setMode(m)}
+                onClick={() => {
+                  setMode(m);
+                  setError("");
+                }}
                 className={`flex-1 rounded-md py-1.5 transition ${
                   mode === m ? "bg-surface2 text-ink" : "text-faint hover:text-muted"
                 }`}
@@ -45,9 +74,9 @@ export default function LoginPage() {
             ))}
           </div>
 
-          {/* Google */}
+          {/* Google (not wired yet) */}
           <button
-            onClick={enter}
+            onClick={() => setError("Google sign-in isn’t connected yet — use email below.")}
             className="w-full flex items-center justify-center gap-2.5 rounded-xl border border-edge2 bg-surface hover:bg-surface2 py-2.5 text-sm font-medium text-ink transition"
           >
             <GoogleMark />
@@ -60,47 +89,44 @@ export default function LoginPage() {
             <div className="h-px flex-1 bg-edge" />
           </div>
 
-          {/* email form (mocked) */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              enter();
-            }}
-            className="space-y-3"
-          >
+          {/* email form */}
+          <form onSubmit={submit} className="space-y-3">
             {mode === "signup" && (
               <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 placeholder="Name"
+                autoComplete="name"
                 className="w-full bg-bark border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-accent/40 transition"
               />
             )}
             <input
               type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="Email"
+              autoComplete="email"
               className="w-full bg-bark border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-accent/40 transition"
             />
             <input
               type="password"
-              placeholder="Password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={mode === "signup" ? "Password (min 8 characters)" : "Password"}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
               className="w-full bg-bark border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-accent/40 transition"
             />
+            {error && <p className="text-xs text-red-400">{error}</p>}
             <button
               type="submit"
-              className="w-full bg-accent text-canvas rounded-xl py-2.5 text-sm font-semibold hover:bg-accent-bright transition active:scale-[0.98]"
+              disabled={busy}
+              className="w-full bg-accent text-canvas rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50 hover:bg-accent-bright transition active:scale-[0.98]"
             >
-              {mode === "signin" ? "Sign in" : "Create account"}
+              {busy ? "…" : mode === "signin" ? "Sign in" : "Create account"}
             </button>
           </form>
-
-          <p className="text-[10px] text-faint text-center mt-4">
-            Demo only — auth isn&apos;t connected yet. Any action enters the app.
-          </p>
-        </div>
-
-        <div className="text-center mt-5">
-          <Link href="/app" className="text-xs text-muted hover:text-ink transition">
-            Skip sign-in — go straight to the app →
-          </Link>
         </div>
       </div>
     </main>
