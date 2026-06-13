@@ -223,6 +223,19 @@ Modernized the retrieval core to the research-backed recipe (hybrid + rerank is 
 
 ---
 
+## 13a. Public evals page — model sweep, neutral judge, latency (DONE & verified)
+
+Turned the internal benchmark into a public **/evals** credibility page: "most RAG products show a demo; we show the numbers." A static committed snapshot rendered as a fast server page (linked from the landing nav).
+
+- **Benchmark generalized** (`src/app/api/benchmark/route.ts`): `?model=` (any generator), `?arm=` (run one retrieval arm so a multi-model sweep doesn't pay 3×), `?judgeModel=` (configurable grader), `?judge=1`. The generator call is now **streamed** to capture **TTFT (time-to-first-token)** alongside full-answer latency + per-call cost. Empty/abstained answers now correctly score **wrong** (was an LLM-judge false-positive). Latency stats exclude zero-TTFT (empty) responses.
+- **Claude stays native** (`src/lib/llm.ts`): `viaOpenRouter` now routes **only non-Anthropic** models through OpenRouter — so adding `OPENROUTER_API_KEY` (for the DeepSeek judge) no longer silently re-routes/re-bills Claude, and keeps adaptive thinking.
+- **Sweep runner** (`scripts/run-evals.mjs`): sequential (clean latency, no contention), merges two 50-Q batches into an exact 100-Q result per model, writes `src/app/evals/results.json`.
+- **The Haiku-beats-Sonnet mystery — solved.** First sweep (Haiku self-judging) gave a nonsensical Haiku 84% / Sonnet 74% / Opus 85%. Swapping to a **neutral judge (DeepSeek V3 via OpenRouter — different model family, can't self-prefer)** fixed it: **Haiku 82% / Sonnet 79% / Opus 84%** — frontier on top, tight 5-pt band. Haiku had been over-crediting itself (84→82); Sonnet had been unfairly penalized (74→79). Diagnosed live: Sonnet both *abstained* (empty answer) and *over-explained* on the same terse-answer question — classic over-refusal/verbosity on extractive QA, plus the documented LLM-judge self-preference bias.
+- **Final numbers (HotpotQA distractor, 100Q, multi-hop arm, DeepSeek judge, 2026-06-13):** Haiku 4.5 — 82% true / EM 61 / F1 0.76 / TTFT 644ms / $0.10. Sonnet 4.6 — 79% / 58 / 0.69 / 1168ms / $0.29. Opus 4.8 — 84% / 67 / 0.79 / 1314ms / $0.65. Retrieval (both-gold) 82/84/83 — confirms retrieval is even across models; the spread is generator + noise. **Takeaway:** the pipeline (not the model) does the heavy lifting; Haiku is the value pick (82% at 1/7 Opus cost, 2× faster perceived); all three sub-1.3s TTFT.
+- **Files:** `src/app/evals/page.tsx` + `results.json`, `scripts/run-evals.mjs`, nav link in `src/app/page.tsx`. Reproduce: `GET /api/benchmark?model=…&arm=multiHop&judge=1&judgeModel=deepseek/deepseek-chat&n=50&offset=0` or `node scripts/run-evals.mjs`. _Note: the DeepSeek judge needs `OPENROUTER_API_KEY`; the sweep is otherwise Anthropic-native._
+
+---
+
 ## 14. What's next — backlog
 
 - **Wire real auth** (Google OAuth + email) and real per-user billing/metering when ready — the UI shell and usage ledger are in place.

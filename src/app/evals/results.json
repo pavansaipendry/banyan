@@ -1,0 +1,94 @@
+{
+  "benchmark": "HotpotQA (distractor, validation)",
+  "description": "100 multi-hop questions, each with 2 gold + 8 distractor paragraphs. Retrieval is held fixed (hybrid + rerank + query-rewrite + multi-hop self-ask); only the generator model varies. Latency is measured two ways — time-to-first-token (what a user perceives, since the product streams) and full-answer. Cost is total (generator + judge). Scored with a NEUTRAL LLM judge (DeepSeek V3, a different model family from the Anthropic generators, so it can't self-prefer) for true semantic accuracy, alongside official EM/F1.",
+  "questions": 100,
+  "retrieval": "multi-hop (hybrid BM25+vector → RRF → cross-encoder rerank → self-ask)",
+  "judge": "deepseek/deepseek-chat (neutral LLM-judge — different model family from the generators)",
+  "ranAt": "2026-06-13",
+  "results": [
+    {
+      "model": "claude-haiku-4-5",
+      "label": "Haiku 4.5",
+      "tier": "Cheap",
+      "questions": 100,
+      "emPct": 61,
+      "f1": 0.76,
+      "trueAccPct": 82,
+      "bothGoldPct": 82,
+      "genCostUsd": 0.093,
+      "totalCostUsd": 0.096,
+      "latencyMs": {
+        "min": 505,
+        "max": 2006,
+        "avg": 754
+      },
+      "ttftMs": {
+        "min": 439,
+        "max": 1445,
+        "avg": 644
+      },
+      "errorAnalysis": {
+        "exact": 61,
+        "verbose_right": 21,
+        "retrieval_miss": 8,
+        "reasoning_miss": 10
+      }
+    },
+    {
+      "model": "claude-sonnet-4-6",
+      "label": "Sonnet 4.6",
+      "tier": "Balanced",
+      "questions": 100,
+      "emPct": 58,
+      "f1": 0.69,
+      "trueAccPct": 79,
+      "bothGoldPct": 84,
+      "genCostUsd": 0.287,
+      "totalCostUsd": 0.29,
+      "latencyMs": {
+        "min": 906,
+        "max": 9511,
+        "avg": 1487
+      },
+      "ttftMs": {
+        "min": 781,
+        "max": 3608,
+        "avg": 1168
+      },
+      "errorAnalysis": {
+        "exact": 58,
+        "verbose_right": 21,
+        "retrieval_miss": 10,
+        "reasoning_miss": 11
+      }
+    },
+    {
+      "model": "claude-opus-4-8",
+      "label": "Opus 4.8",
+      "tier": "Frontier",
+      "questions": 100,
+      "emPct": 67,
+      "f1": 0.79,
+      "trueAccPct": 84,
+      "bothGoldPct": 83,
+      "genCostUsd": 0.646,
+      "totalCostUsd": 0.649,
+      "latencyMs": {
+        "min": 868,
+        "max": 7206,
+        "avg": 1535
+      },
+      "ttftMs": {
+        "min": 766,
+        "max": 6870,
+        "avg": 1314
+      },
+      "errorAnalysis": {
+        "exact": 67,
+        "verbose_right": 17,
+        "retrieval_miss": 9,
+        "reasoning_miss": 7
+      }
+    }
+  ]
+}

@@ -70,6 +70,9 @@ export default function Landing() {
           <span className="font-semibold tracking-tight text-ink text-lg">Banyan</span>
         </div>
         <div className="flex items-center gap-2">
+          <Link href="/evals" className="text-sm text-muted hover:text-ink px-3 py-2 transition">
+            Evals
+          </Link>
           <Link href="/login" className="text-sm text-muted hover:text-ink px-3 py-2 transition">
             Sign in
           </Link>

@@ -32,9 +32,12 @@ function openrouter(): OpenAI {
   return _openrouter;
 }
 
-// Claude → native unless an OpenRouter key is present; non-Claude → always OpenRouter.
+// Claude → always native Anthropic SDK (keeps adaptive thinking + native cost,
+// and keeps Anthropic billing separate from OpenRouter). Non-Claude → always
+// OpenRouter. So adding an OpenRouter key unlocks other providers without
+// silently re-routing (or re-billing) the Claude models.
 function viaOpenRouter(model: ModelId): boolean {
-  return isAnthropic(model) ? !!process.env.OPENROUTER_API_KEY : true;
+  return !isAnthropic(model);
 }
 
 function orMessages(system: string, messages: LlmMessage[]): ChatCompletionMessageParam[] {
