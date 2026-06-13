@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateStudio, listStudio, deleteStudio, isStudioKind } from "@/lib/studio";
+import { resolveModel } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -13,12 +14,12 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
 export async function POST(req: NextRequest, { params }: Params) {
   const { id } = await params;
-  const { kind } = await req.json();
+  const { kind, model } = await req.json();
   if (!isStudioKind(kind)) {
     return NextResponse.json({ error: "invalid kind" }, { status: 400 });
   }
   try {
-    const output = await generateStudio(id, kind);
+    const output = await generateStudio(id, kind, resolveModel(model));
     return NextResponse.json(output, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "generation failed";

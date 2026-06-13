@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { requireApiKey } from "@/lib/apikeys";
 import { generateStudio, listStudio, isStudioKind } from "@/lib/studio";
+import { resolveModel } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -23,12 +24,12 @@ export async function POST(req: NextRequest, { params }: Params) {
   const notebook = db.prepare(`SELECT id FROM notebooks WHERE id = ?`).get(id);
   if (!notebook) return NextResponse.json({ error: "notebook not found" }, { status: 404 });
 
-  const { kind } = await req.json();
+  const { kind, model } = await req.json();
   if (!isStudioKind(kind)) {
     return NextResponse.json({ error: "invalid kind" }, { status: 400 });
   }
   try {
-    const output = await generateStudio(id, kind);
+    const output = await generateStudio(id, kind, resolveModel(model));
     return NextResponse.json(output, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "generation failed";

@@ -1,6 +1,8 @@
 import db, { newId } from "./db";
-import { anthropic, MODEL } from "./claude";
+import { anthropic } from "./claude";
 import { gatherNotebookSources } from "./corpus";
+import { DEFAULT_MODEL, thinkingFor, type ModelId } from "./pricing";
+import { recordUsage } from "./usage";
 
 // Two fixed host personas; the browser maps each to a chosen voice.
 export const HOST_A = "Maya";
@@ -54,7 +56,8 @@ function parseScript(raw: string): { title: string; turns: Turn[] } {
 export async function generateAudio(
   notebookId: string,
   tone: AudioTone,
-  length: AudioLength
+  length: AudioLength,
+  model: ModelId = DEFAULT_MODEL
 ): Promise<AudioOverview> {
   const sources = gatherNotebookSources(notebookId);
   if (sources.length === 0) throw new Error("notebook has no ready sources");
@@ -80,9 +83,9 @@ SOURCES:
 ${sourceBlock}`;
 
   const res = await anthropic.messages.create({
-    model: MODEL,
+    model,
     max_tokens: 8192,
-    thinking: { type: "adaptive" },
+    ...thinkingFor(model),
     system,
     messages: [{ role: "user", content: "Write the Audio Overview script now." }],
   });
@@ -91,6 +94,14 @@ ${sourceBlock}`;
     .map((b) => b.text)
     .join("");
   const { title, turns } = parseScript(raw);
+
+  recordUsage({
+    notebookId,
+    model,
+    feature: "audio",
+    inputTokens: res.usage.input_tokens,
+    outputTokens: res.usage.output_tokens,
+  });
 
   const id = newId();
   db.prepare(

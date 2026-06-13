@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import { retrieveAll } from "@/lib/retrieval";
-import { anthropic, MODEL, buildGroundedSystem } from "@/lib/claude";
+import { anthropic, buildGroundedSystem } from "@/lib/claude";
 import { toCitations, citedOnly } from "@/lib/answer";
+import { resolveModel, thinkingFor } from "@/lib/pricing";
+import { recordUsage } from "@/lib/usage";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -10,7 +12,8 @@ export const maxDuration = 120;
 // (meta → text deltas → done). Conversation lives in the client and is sent
 // back as `history`; nothing is persisted to any notebook.
 export async function POST(req: NextRequest) {
-  const { message, history = [] } = await req.json();
+  const { message, history = [], model: reqModel } = await req.json();
+  const model = resolveModel(reqModel);
   if (!message?.trim()) return new Response("message required", { status: 400 });
 
   const chunks = await retrieveAll(message);
@@ -31,9 +34,9 @@ export async function POST(req: NextRequest) {
           controller.enqueue(sse("text", { delta: full }));
         } else {
           const claudeStream = anthropic.messages.stream({
-            model: MODEL,
+            model,
             max_tokens: 4096,
-            thinking: { type: "adaptive" },
+            ...thinkingFor(model),
             system: buildGroundedSystem(chunks),
             messages: [
               ...(history as { role: "user" | "assistant"; content: string }[])
@@ -51,6 +54,14 @@ export async function POST(req: NextRequest) {
               controller.enqueue(sse("text", { delta: event.delta.text }));
             }
           }
+          const finalMsg = await claudeStream.finalMessage();
+          recordUsage({
+            notebookId: null,
+            model,
+            feature: "ask",
+            inputTokens: finalMsg.usage.input_tokens,
+            outputTokens: finalMsg.usage.output_tokens,
+          });
         }
         controller.enqueue(sse("done", { citations: citedOnly(full, citations) }));
       } catch (err) {

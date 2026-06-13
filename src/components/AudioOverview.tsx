@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconHeadphones, IconPlay, IconPause, IconStop } from "@/components/Icons";
+import { getModel } from "@/lib/clientModel";
 
 interface Turn { speaker: string; text: string }
 export interface Overview {
@@ -143,7 +144,7 @@ export default function AudioOverview({
       const res = await fetch(`/api/notebooks/${notebookId}/audio`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tone, length }),
+        body: JSON.stringify({ tone, length, model: getModel() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "generation failed");

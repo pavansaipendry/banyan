@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import StreamingMarkdown from "@/components/StreamingMarkdown";
+import ModelSelector from "@/components/ModelSelector";
+import { getModel, setStoredModel } from "@/lib/clientModel";
+import type { ModelId } from "@/lib/pricing";
 
 interface Citation {
   n: number;
@@ -24,7 +27,12 @@ export default function AskEverythingPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [model, setModel] = useState<ModelId>("claude-opus-4-8");
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setModel(getModel());
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -45,7 +53,7 @@ export default function AskEverythingPage() {
     const res = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text, history }),
+      body: JSON.stringify({ message: text, history, model }),
     });
     if (!res.body) {
       setBusy(false);
@@ -92,7 +100,7 @@ export default function AskEverythingPage() {
     <main className="h-screen flex flex-col">
       <header className="glass border-b border-edge px-5 py-3 flex items-center gap-4 shrink-0 z-10">
         <Link
-          href="/"
+          href="/app"
           className="flex items-center gap-2 text-muted hover:text-ink text-sm transition"
         >
           <span className="text-accent">
@@ -183,6 +191,13 @@ export default function AskEverythingPage() {
 
       <div className="border-t border-edge p-4 shrink-0 glass">
         <div className="flex gap-2 max-w-3xl mx-auto">
+          <ModelSelector
+            value={model}
+            onChange={(m) => {
+              setModel(m);
+              setStoredModel(m);
+            }}
+          />
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}

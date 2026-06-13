@@ -1,285 +1,211 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
+import Lenis from "lenis";
 import Logo from "@/components/Logo";
-import { IconKey } from "@/components/Icons";
-// monochrome theme: accent/accent2 tokens resolve to white/neutral
+import {
+  IconSearch, IconLink, IconSparkle, IconHeadphones, IconKey, IconClock,
+} from "@/components/Icons";
 
-interface Notebook {
-  id: string;
-  title: string;
-  emoji: string;
-  created_at: string;
-  source_count: number;
-}
-interface ApiKey {
-  id: string;
-  name: string;
-  prefix: string;
-  created_at: string;
-  last_used_at: string | null;
-}
+const FEATURES = [
+  { Icon: IconLink, title: "Grounded, always cited", body: "Every answer is built only from your sources, with inline citations back to the exact passage. Claude refuses to invent — if it isn't in your documents, it says so." },
+  { Icon: IconSearch, title: "Discover sources from the web", body: "NotebookLM can only read what you upload. Banyan searches the web, previews results, and ingests any of them with one click — provenance kept." },
+  { Icon: Logo, title: "Ask across everything", body: "Query every notebook at once. Citations carry which notebook and source each fact came from, and link straight back." },
+  { Icon: IconSparkle, title: "Studio outputs", body: "Turn a notebook into a study guide, FAQ, timeline, or briefing — synthesized across all your sources, grounded and cited." },
+  { Icon: IconHeadphones, title: "Customizable Audio Overviews", body: "A two-host podcast of your sources, with selectable voices, tone, and length — the customization NotebookLM won't give you." },
+  { Icon: IconKey, title: "A real REST API", body: "Create notebooks, ingest sources, query, and export — all from a documented API with key auth. No scraping required." },
+];
 
-function relativeTime(iso: string): string {
-  const then = new Date(iso.replace(" ", "T") + "Z").getTime();
-  const s = Math.max(1, Math.floor((Date.now() - then) / 1000));
-  if (s < 60) return "just now";
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 30) return `${d}d ago`;
-  return new Date(then).toLocaleDateString();
-}
+const PRICING = [
+  { name: "Haiku 4.5", tier: "Cheap", price: "$1 / $5", note: "per M tokens in / out" },
+  { name: "Sonnet 4.6", tier: "Balanced", price: "$3 / $15", note: "per M tokens in / out" },
+  { name: "Opus 4.8", tier: "Frontier", price: "$5 / $25", note: "per M tokens in / out" },
+];
 
-export default function Home() {
-  const [notebooks, setNotebooks] = useState<Notebook[]>([]);
-  const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState("");
-  const [showKeys, setShowKeys] = useState(false);
-  const [keys, setKeys] = useState<ApiKey[]>([]);
-  const [keyName, setKeyName] = useState("");
-  const [freshKey, setFreshKey] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  const load = () =>
-    fetch("/api/notebooks").then((r) => r.json()).then(setNotebooks);
-  const loadKeys = () => fetch("/api/keys").then((r) => r.json()).then(setKeys);
+export default function Landing() {
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    load();
+    const lenis = new Lenis({ lerp: 0.09 });
+    let raf = 0;
+    const loop = (t: number) => {
+      lenis.raf(t);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+
+    const els = rootRef.current?.querySelectorAll(".reveal") ?? [];
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) e.target.classList.add("in");
+      },
+      { threshold: 0.18 }
+    );
+    els.forEach((el) => io.observe(el));
+
+    return () => {
+      lenis.destroy();
+      cancelAnimationFrame(raf);
+      io.disconnect();
+    };
   }, []);
 
-  async function createNotebook() {
-    if (!title.trim()) return;
-    await fetch("/api/notebooks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title }),
-    });
-    setTitle("");
-    setCreating(false);
-    load();
-  }
-
-  async function remove(id: string) {
-    if (!confirm("Delete this notebook and all its sources?")) return;
-    await fetch(`/api/notebooks/${id}`, { method: "DELETE" });
-    load();
-  }
-
-  async function createKey() {
-    if (!keyName.trim()) return;
-    const res = await fetch("/api/keys", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: keyName }),
-    });
-    const data = await res.json();
-    setFreshKey(data.key);
-    setCopied(false);
-    setKeyName("");
-    loadKeys();
-  }
-
-  async function revokeKey(id: string) {
-    if (!confirm("Revoke this API key? Apps using it will stop working.")) return;
-    await fetch("/api/keys", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    loadKeys();
-  }
-
   return (
-    <main className="min-h-screen px-8 py-14">
-      <div className="max-w-5xl mx-auto">
-        <header className="mb-12 animate-fade-up">
-          <div className="flex items-center gap-3">
-            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-accent shadow-lg shadow-black/40">
-              <Logo className="w-7 h-7" />
-            </span>
-            <h1 className="text-4xl font-semibold tracking-[-0.02em] text-ink">
-              Banyan
-            </h1>
-          </div>
-          <p className="text-muted mt-3 max-w-xl leading-relaxed">
-            Source-grounded research, powered by Claude. Many notebooks, one root
-            system — every answer grows from the sources you plant, with citations.
-          </p>
-        </header>
+    <div ref={rootRef} className="relative overflow-clip">
+      {/* faint logo backdrop */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 grid place-items-center opacity-[0.025]"
+      >
+        <Logo className="w-[80vmin] h-[80vmin] text-accent" />
+      </div>
 
-        <div className="flex items-center gap-3 mb-10 animate-fade-up" style={{ animationDelay: "60ms" }}>
-          {creating ? (
-            <div className="flex gap-2 w-full max-w-md">
-              <input
-                autoFocus
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && createNotebook()}
-                placeholder="Notebook title…"
-                className="flex-1 bg-surface border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 transition"
-              />
-              <button
-                onClick={createNotebook}
-                className="bg-accent text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-accent-bright transition active:scale-[0.97]"
-              >
-                Create
-              </button>
-              <button
-                onClick={() => setCreating(false)}
-                className="text-muted text-sm px-2 hover:text-ink transition"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <>
-              <button
-                onClick={() => setCreating(true)}
-                className="group bg-accent text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-accent-bright transition active:scale-[0.97] shadow-lg shadow-accent/10"
-              >
-                <span className="inline-block group-hover:rotate-90 transition-transform duration-300">＋</span>{" "}
-                New notebook
-              </button>
-              <Link
-                href="/ask"
-                className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium border border-edge2 bg-surface/60 hover:bg-surface2 hover:border-accent/30 transition"
-              >
-                <Logo className="w-4 h-4 text-muted" /> Ask everything
-              </Link>
-            </>
-          )}
+      {/* nav */}
+      <nav className="relative z-10 max-w-6xl mx-auto px-8 py-6 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-surface border border-edge text-accent">
+            <Logo className="w-5 h-5" />
+          </span>
+          <span className="font-semibold tracking-tight text-ink text-lg">Banyan</span>
         </div>
+        <div className="flex items-center gap-2">
+          <Link href="/login" className="text-sm text-muted hover:text-ink px-3 py-2 transition">
+            Sign in
+          </Link>
+          <Link
+            href="/app"
+            className="text-sm font-medium bg-accent text-canvas rounded-lg px-4 py-2 hover:bg-accent-bright transition"
+          >
+            Open app →
+          </Link>
+        </div>
+      </nav>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {notebooks.map((nb, i) => (
-            <div
-              key={nb.id}
-              className="group relative rounded-2xl p-px bg-gradient-to-b from-edge2/60 to-edge/30 hover:from-accent/50 hover:to-accent/10 transition-colors animate-fade-up"
-              style={{ animationDelay: `${Math.min(i, 8) * 45 + 100}ms` }}
+      {/* hero */}
+      <section className="relative z-10 max-w-5xl mx-auto px-8 pt-24 pb-28 text-center">
+        <div className="reveal">
+          <span className="inline-flex items-center gap-2 text-xs text-muted border border-edge rounded-full px-3 py-1 mb-8">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent2" /> Source-grounded research, powered by Claude
+          </span>
+          <h1 className="text-5xl sm:text-7xl font-semibold tracking-[-0.03em] text-ink leading-[1.02]">
+            Research that grows
+            <br />
+            from your sources.
+          </h1>
+          <p className="text-muted text-lg mt-6 max-w-2xl mx-auto leading-relaxed">
+            Banyan answers from <em>your</em> documents only — with citations you can trust.
+            Many notebooks, one root system. Everything NotebookLM does, plus the things it won&apos;t.
+          </p>
+          <div className="flex items-center justify-center gap-3 mt-10">
+            <Link
+              href="/login"
+              className="bg-accent text-canvas rounded-xl px-6 py-3 text-sm font-semibold hover:bg-accent-bright transition active:scale-[0.98]"
             >
-              <div className="relative h-full rounded-[15px] bg-surface p-5 hover:bg-surface2 transition-colors">
-                <Link href={`/notebook/${nb.id}`} className="block">
-                  <div className="grid place-items-center w-11 h-11 rounded-xl bg-bark border border-edge text-2xl mb-3 group-hover:-translate-y-0.5 transition-transform">
-                    {nb.emoji}
-                  </div>
-                  <div className="font-medium leading-snug text-ink">{nb.title}</div>
-                  <div className="flex items-center gap-2 text-xs text-faint mt-2.5">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-bark border border-edge px-2 py-0.5 text-muted">
-                      {nb.source_count} source{nb.source_count === 1 ? "" : "s"}
-                    </span>
-                    <span>{relativeTime(nb.created_at)}</span>
-                  </div>
-                </Link>
-                <button
-                  onClick={() => remove(nb.id)}
-                  className="absolute top-3 right-3 grid place-items-center w-7 h-7 rounded-lg text-faint hover:text-red-400 hover:bg-bark opacity-0 group-hover:opacity-100 transition"
-                  title="Delete notebook"
-                >
-                  ✕
-                </button>
+              Get started
+            </Link>
+            <Link
+              href="/app"
+              className="rounded-xl px-6 py-3 text-sm font-medium border border-edge2 bg-surface/60 text-ink hover:bg-surface2 transition"
+            >
+              Skip to the app →
+            </Link>
+          </div>
+          <p className="text-[11px] text-faint mt-4">
+            ↑ testing shortcut — jumps straight in, no sign-in
+          </p>
+        </div>
+      </section>
+
+      {/* features */}
+      <section className="relative z-10 max-w-5xl mx-auto px-8 py-12 space-y-px">
+        {FEATURES.map(({ Icon, title, body }, i) => (
+          <div
+            key={title}
+            className="reveal group flex items-start gap-6 rounded-2xl border border-transparent hover:border-edge hover:bg-surface/40 px-6 py-8 transition"
+            style={{ transitionDelay: `${(i % 3) * 40}ms` }}
+          >
+            <span className="grid place-items-center w-12 h-12 rounded-xl bg-surface border border-edge text-accent shrink-0">
+              <Icon className="w-6 h-6" />
+            </span>
+            <div>
+              <h3 className="text-xl font-medium text-ink tracking-tight">{title}</h3>
+              <p className="text-muted mt-1.5 leading-relaxed max-w-2xl">{body}</p>
+            </div>
+            <span className="ml-auto text-faint text-2xl font-light hidden sm:block">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+          </div>
+        ))}
+      </section>
+
+      {/* pricing */}
+      <section className="relative z-10 max-w-5xl mx-auto px-8 py-24">
+        <div className="reveal text-center mb-12">
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+            Pay only for what you use
+          </h2>
+          <p className="text-muted mt-3 max-w-xl mx-auto">
+            The tools are free. You&apos;re billed only for the model tokens you spend —
+            pick a frontier model for the hardest questions, or a cheap one to save.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-4">
+          {PRICING.map((p, i) => (
+            <div
+              key={p.name}
+              className="reveal rounded-2xl border border-edge bg-surface p-6 hover:border-edge2 transition"
+              style={{ transitionDelay: `${i * 60}ms` }}
+            >
+              <div className="flex items-center gap-2">
+                <IconClock className="w-4 h-4 text-faint" />
+                <span className="text-[10px] uppercase tracking-wider text-faint">{p.tier}</span>
               </div>
+              <div className="text-xl font-medium text-ink mt-2">{p.name}</div>
+              <div className="text-2xl font-semibold text-accent mt-4">{p.price}</div>
+              <div className="text-[11px] text-faint mt-1">{p.note}</div>
             </div>
           ))}
-          {notebooks.length === 0 && (
-            <div className="col-span-full">
-              <div className="rounded-2xl border border-dashed border-edge2 bg-surface/30 px-6 py-14 text-center">
-                <Logo className="w-10 h-10 mx-auto text-edge2 mb-4" />
-                <p className="text-muted text-sm">
-                  No notebooks yet. Create one and add your first source to start
-                  growing answers.
-                </p>
-              </div>
-            </div>
-          )}
         </div>
+      </section>
 
-        <section className="mt-16 border-t border-edge pt-6">
-          <button
-            onClick={() => {
-              setShowKeys(!showKeys);
-              if (!showKeys) loadKeys();
-            }}
-            className="flex items-center gap-2 text-sm text-muted hover:text-ink transition"
-          >
-            <span className={`transition-transform ${showKeys ? "rotate-90" : ""}`}>▸</span>
-            API keys
-          </button>
-          {showKeys && (
-            <div className="mt-4 max-w-2xl space-y-3 animate-fade-up">
-              <p className="text-xs text-faint">
-                Keys grant full access to the REST API (<code className="text-accent/80">/api/v1</code>).
-                See <code className="text-accent/80">API.md</code> for endpoints and examples.
-              </p>
-              <div className="flex gap-2">
-                <input
-                  value={keyName}
-                  onChange={(e) => setKeyName(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && createKey()}
-                  placeholder="Key name (e.g. my-script)…"
-                  className="flex-1 bg-surface border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 transition"
-                />
-                <button
-                  onClick={createKey}
-                  disabled={!keyName.trim()}
-                  className="bg-accent text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-40 hover:bg-accent-bright transition active:scale-[0.97]"
-                >
-                  Create key
-                </button>
-              </div>
-              {freshKey && (
-                <div className="rounded-xl bg-surface border border-accent/40 p-3.5 animate-pop">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-accent-bright">
-                      Copy this key now — it won&apos;t be shown again.
-                    </span>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(freshKey);
-                        setCopied(true);
-                      }}
-                      className="text-xs rounded-md bg-bark border border-edge px-2 py-1 hover:border-accent/50 transition"
-                    >
-                      {copied ? "✓ Copied" : "Copy"}
-                    </button>
-                  </div>
-                  <code className="block break-all select-all text-xs font-mono text-accent2">
-                    {freshKey}
-                  </code>
-                </div>
-              )}
-              {keys.map((k) => (
-                <div
-                  key={k.id}
-                  className="flex items-center gap-3 rounded-xl bg-surface border border-edge px-3.5 py-2.5 text-xs hover:border-edge2 transition"
-                >
-                  <span className="grid place-items-center w-7 h-7 rounded-lg bg-bark border border-edge text-muted">
-                    <IconKey className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="font-medium text-ink">{k.name}</span>
-                  <code className="text-faint font-mono">{k.prefix}…</code>
-                  <span className="text-faint ml-auto">
-                    {k.last_used_at ? `used ${relativeTime(k.last_used_at)}` : "never used"}
-                  </span>
-                  <button
-                    onClick={() => revokeKey(k.id)}
-                    className="text-faint hover:text-red-400 transition"
-                  >
-                    Revoke
-                  </button>
-                </div>
-              ))}
-              {keys.length === 0 && (
-                <p className="text-xs text-faint">No keys yet.</p>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+      {/* final CTA */}
+      <section className="relative z-10 max-w-3xl mx-auto px-8 py-28 text-center">
+        <div className="reveal">
+          <span className="grid place-items-center w-14 h-14 rounded-2xl bg-surface border border-edge text-accent mx-auto mb-6">
+            <Logo className="w-8 h-8" />
+          </span>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-ink leading-tight">
+            Plant your sources.
+            <br />
+            Grow your answers.
+          </h2>
+          <div className="flex items-center justify-center gap-3 mt-9">
+            <Link
+              href="/login"
+              className="bg-accent text-canvas rounded-xl px-6 py-3 text-sm font-semibold hover:bg-accent-bright transition active:scale-[0.98]"
+            >
+              Get started
+            </Link>
+            <Link
+              href="/app"
+              className="rounded-xl px-6 py-3 text-sm font-medium border border-edge2 text-ink hover:bg-surface2 transition"
+            >
+              Skip to the app →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <footer className="relative z-10 border-t border-edge">
+        <div className="max-w-6xl mx-auto px-8 py-8 flex items-center justify-between text-xs text-faint">
+          <div className="flex items-center gap-2">
+            <Logo className="w-4 h-4 text-muted" />
+            <span>Banyan</span>
+          </div>
+          <span>Source-grounded research · powered by Claude</span>
+        </div>
+      </footer>
+    </div>
   );
 }

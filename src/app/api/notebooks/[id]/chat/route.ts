@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import db, { newId } from "@/lib/db";
 import { retrieve } from "@/lib/retrieval";
-import { anthropic, MODEL, buildGroundedSystem } from "@/lib/claude";
+import { anthropic, buildGroundedSystem } from "@/lib/claude";
+import { resolveModel, thinkingFor } from "@/lib/pricing";
+import { recordUsage } from "@/lib/usage";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -14,7 +16,8 @@ interface MessageRow { role: string; content: string }
 // then `text` deltas, then `done`.
 export async function POST(req: NextRequest, { params }: Params) {
   const { id: notebookId } = await params;
-  const { message } = await req.json();
+  const { message, model: reqModel } = await req.json();
+  const model = resolveModel(reqModel);
   if (!message?.trim()) return new Response("message required", { status: 400 });
 
   const chunks = await retrieve(notebookId, message);
@@ -51,9 +54,9 @@ export async function POST(req: NextRequest, { params }: Params) {
           controller.enqueue(sse("text", { delta: full }));
         } else {
           const claudeStream = anthropic.messages.stream({
-            model: MODEL,
+            model,
             max_tokens: 4096,
-            thinking: { type: "adaptive" },
+            ...thinkingFor(model),
             system: buildGroundedSystem(chunks),
             messages: [
               ...history.map((m) => ({
@@ -72,6 +75,14 @@ export async function POST(req: NextRequest, { params }: Params) {
               controller.enqueue(sse("text", { delta: event.delta.text }));
             }
           }
+          const finalMsg = await claudeStream.finalMessage();
+          recordUsage({
+            notebookId,
+            model,
+            feature: "chat",
+            inputTokens: finalMsg.usage.input_tokens,
+            outputTokens: finalMsg.usage.output_tokens,
+          });
         }
         // persist only citations actually referenced in the answer
         const used = new Set(

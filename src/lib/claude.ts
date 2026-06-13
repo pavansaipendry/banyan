@@ -1,8 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { RetrievedChunk } from "./retrieval";
+import { DEFAULT_MODEL } from "./pricing";
 
 export const anthropic = new Anthropic();
-export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-4-8";
+// Default model; individual requests may override with a validated model id.
+export const MODEL = DEFAULT_MODEL;
 
 export function buildGroundedSystem(chunks: RetrievedChunk[]): string {
   const sources = chunks

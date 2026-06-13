@@ -59,6 +59,16 @@ CREATE TABLE IF NOT EXISTS studio_outputs (
   content TEXT NOT NULL,
   created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS usage (
+  id TEXT PRIMARY KEY,
+  notebook_id TEXT,
+  model TEXT NOT NULL,
+  feature TEXT NOT NULL,        -- chat | ask | query | studio | audio
+  input_tokens INTEGER NOT NULL,
+  output_tokens INTEGER NOT NULL,
+  cost_usd REAL NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS audio_overviews (
   id TEXT PRIMARY KEY,
   notebook_id TEXT NOT NULL REFERENCES notebooks(id) ON DELETE CASCADE,

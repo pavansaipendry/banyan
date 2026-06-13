@@ -6,6 +6,9 @@ import ReactMarkdown from "react-markdown";
 import Logo from "@/components/Logo";
 import AudioOverview, { type Overview } from "@/components/AudioOverview";
 import StreamingMarkdown from "@/components/StreamingMarkdown";
+import ModelSelector from "@/components/ModelSelector";
+import { getModel, setStoredModel } from "@/lib/clientModel";
+import type { ModelId } from "@/lib/pricing";
 import {
   IconSparkle, IconHeadphones, IconSearch, IconDownload,
   IconFile, IconLink, IconText, IconBook, IconHelp, IconClock, IconClipboard,
@@ -93,6 +96,11 @@ export default function NotebookPage({
   const [studioView, setStudioView] = useState<StudioOutput | null>(null);
   const [audio, setAudio] = useState<Overview[]>([]);
   const [audioOpen, setAudioOpen] = useState(false);
+  const [model, setModel] = useState<ModelId>("claude-opus-4-8");
+
+  useEffect(() => {
+    setModel(getModel());
+  }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -120,7 +128,7 @@ export default function NotebookPage({
       const res = await fetch(`/api/notebooks/${id}/studio`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind }),
+        body: JSON.stringify({ kind, model }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "generation failed");
@@ -237,7 +245,7 @@ export default function NotebookPage({
     const res = await fetch(`/api/notebooks/${id}/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text }),
+      body: JSON.stringify({ message: text, model }),
     });
     if (!res.body) {
       setBusy(false);
@@ -305,7 +313,7 @@ export default function NotebookPage({
     <main className="h-screen flex flex-col">
       <header className="glass border-b border-edge px-5 py-3 flex items-center gap-4 shrink-0 z-10">
         <Link
-          href="/"
+          href="/app"
           className="flex items-center gap-2 text-muted hover:text-ink text-sm transition"
         >
           <span className="text-accent">
@@ -625,6 +633,13 @@ export default function NotebookPage({
           </div>
           <div className="border-t border-edge p-4 shrink-0 glass">
             <div className="flex gap-2 max-w-3xl mx-auto">
+              <ModelSelector
+                value={model}
+                onChange={(m) => {
+                  setModel(m);
+                  setStoredModel(m);
+                }}
+              />
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}

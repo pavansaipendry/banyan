@@ -1,5 +1,7 @@
 import { retrieve, retrieveAll, type RetrievedChunk } from "./retrieval";
-import { anthropic, MODEL, buildGroundedSystem } from "./claude";
+import { anthropic, buildGroundedSystem } from "./claude";
+import { DEFAULT_MODEL, thinkingFor, type ModelId } from "./pricing";
+import { recordUsage } from "./usage";
 
 export interface AnswerCitation {
   n: number;
@@ -34,7 +36,8 @@ export function citedOnly(answer: string, citations: AnswerCitation[]): AnswerCi
 // notebookId = null asks across every notebook.
 export async function answerQuestion(
   notebookId: string | null,
-  question: string
+  question: string,
+  model: ModelId = DEFAULT_MODEL
 ): Promise<GroundedAnswer> {
   const chunks = notebookId
     ? await retrieve(notebookId, question)
@@ -50,9 +53,9 @@ export async function answerQuestion(
   const citations = toCitations(chunks);
 
   const res = await anthropic.messages.create({
-    model: MODEL,
+    model,
     max_tokens: 4096,
-    thinking: { type: "adaptive" },
+    ...thinkingFor(model),
     system: buildGroundedSystem(chunks),
     messages: [{ role: "user", content: question }],
   });
@@ -60,6 +63,14 @@ export async function answerQuestion(
     .filter((b) => b.type === "text")
     .map((b) => b.text)
     .join("");
+
+  recordUsage({
+    notebookId,
+    model,
+    feature: notebookId ? "query" : "ask",
+    inputTokens: res.usage.input_tokens,
+    outputTokens: res.usage.output_tokens,
+  });
 
   return { answer, citations: citedOnly(answer, citations) };
 }
