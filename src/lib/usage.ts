@@ -1,7 +1,7 @@
 import db, { newId } from "./db";
 import { costUsd, type ModelId } from "./pricing";
 
-export type Feature = "chat" | "ask" | "query" | "studio" | "audio" | "rewrite";
+export type Feature = "chat" | "ask" | "query" | "studio" | "audio" | "rewrite" | "multihop";
 
 // Record one Claude call's token usage + computed cost. We bill for model
 // usage only — the tools themselves are free.

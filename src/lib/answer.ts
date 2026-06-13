@@ -1,4 +1,5 @@
-import { retrieve, retrieveAll, type RetrievedChunk } from "./retrieval";
+import { type RetrievedChunk } from "./retrieval";
+import { retrieveMultiHop, retrieveAllMultiHop } from "./multihop";
 import { buildGroundedSystem } from "./claude";
 import { DEFAULT_MODEL, type ModelId } from "./pricing";
 import { recordUsage } from "./usage";
@@ -41,8 +42,8 @@ export async function answerQuestion(
   model: ModelId = DEFAULT_MODEL
 ): Promise<GroundedAnswer> {
   const chunks = notebookId
-    ? await retrieve(notebookId, question)
-    : await retrieveAll(question);
+    ? await retrieveMultiHop(notebookId, question)
+    : await retrieveAllMultiHop(question);
   if (chunks.length === 0) {
     return {
       answer: notebookId

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import db, { newId } from "@/lib/db";
 import { ingestSource } from "@/lib/ingest";
 import { retrieve, retrieveLegacy } from "@/lib/retrieval";
+import { retrieveMultiHop } from "@/lib/multihop";
 import { llmGenerate } from "@/lib/llm";
 import { recordUsage } from "@/lib/usage";
 import type { ModelId } from "@/lib/pricing";
@@ -94,9 +95,10 @@ export async function GET(req: NextRequest) {
   const tally = {
     vectorOnly: { em: 0, f1: 0, contains: 0, bothGold: 0 },
     full: { em: 0, f1: 0, contains: 0, bothGold: 0 },
+    multiHop: { em: 0, f1: 0, contains: 0, bothGold: 0 },
   };
-  // error analysis for the full pipeline: where does each point go?
-  const diagnosis = { exact: 0, verbose_right: 0, retrieval_miss: 0, reasoning_miss: 0 };
+  const blankDiag = () => ({ exact: 0, verbose_right: 0, retrieval_miss: 0, reasoning_miss: 0 });
+  const diagnosis = { full: blankDiag(), multiHop: blankDiag() };
   const samples: unknown[] = [];
 
   for (const row of rows) {
@@ -116,6 +118,7 @@ export async function GET(req: NextRequest) {
       for (const [key, retr] of [
         ["vectorOnly", retrieveLegacy],
         ["full", retrieve],
+        ["multiHop", retrieveMultiHop],
       ] as const) {
         const chunks = await retr(nbId, row.question, 6);
         const titles = new Set(chunks.map((c) => c.sourceTitle));
@@ -127,8 +130,7 @@ export async function GET(req: NextRequest) {
         tally[key].f1 += f1(pred, row.answer);
         tally[key].contains += hasGold ? 1 : 0;
         tally[key].bothGold += bothGold;
-        if (key === "full") {
-          // categorize where each point went (mutually exclusive)
+        if (key === "full" || key === "multiHop") {
           const cat = isEm
             ? "exact"
             : hasGold
@@ -136,10 +138,10 @@ export async function GET(req: NextRequest) {
               : bothGold
                 ? "reasoning_miss" // had both gold paragraphs, still wrong → generation
                 : "retrieval_miss"; // missing a gold paragraph → retrieval
-          diagnosis[cat] += 1;
-          if (samples.length < rows.length)
-            samples.push({ q: row.question.slice(0, 64), gold: row.answer, pred: pred.slice(0, 80), cat });
+          diagnosis[key][cat] += 1;
         }
+        if (key === "multiHop" && samples.length < rows.length)
+          samples.push({ q: row.question.slice(0, 64), gold: row.answer, pred: pred.slice(0, 80), bothGold });
       }
     } finally {
       db.prepare(`DELETE FROM chunks WHERE notebook_id = ?`).run(nbId);
@@ -163,14 +165,9 @@ export async function GET(req: NextRequest) {
     genModel: GEN_MODEL,
     vectorOnly: fmt(tally.vectorOnly),
     fullPipeline: fmt(tally.full),
-    raw: { n: N, vectorOnly: tally.vectorOnly, full: tally.full, diagnosis }, // for batch aggregation
-    errorAnalysis: {
-      exact: diagnosis.exact,
-      verbose_right: diagnosis.verbose_right,
-      retrieval_miss: diagnosis.retrieval_miss,
-      reasoning_miss: diagnosis.reasoning_miss,
-      note: "verbose_right = correct but EM penalised (fix eval); retrieval_miss = fix retrieval; reasoning_miss = fix model/prompt",
-    },
-    samples: samples.slice(0, 12),
+    multiHop: fmt(tally.multiHop),
+    raw: { n: N, vectorOnly: tally.vectorOnly, full: tally.full, multiHop: tally.multiHop, diagnosis },
+    errorAnalysis: { full: diagnosis.full, multiHop: diagnosis.multiHop },
+    samples: samples.slice(0, 10),
   });
 }

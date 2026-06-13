@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import db, { newId } from "@/lib/db";
-import { retrieve } from "@/lib/retrieval";
+import { retrieveMultiHop } from "@/lib/multihop";
 import { buildGroundedSystem } from "@/lib/claude";
 import { resolveModel } from "@/lib/pricing";
 import { recordUsage } from "@/lib/usage";
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const model = resolveModel(reqModel);
   if (!message?.trim()) return new Response("message required", { status: 400 });
 
-  const chunks = await retrieve(notebookId, message);
+  const chunks = await retrieveMultiHop(notebookId, message);
   const citations = chunks.map(({ n, sourceId, sourceTitle, text }) => ({
     n,
     sourceId,

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { retrieveAll } from "@/lib/retrieval";
+import { retrieveAllMultiHop } from "@/lib/multihop";
 import { buildGroundedSystem } from "@/lib/claude";
 import { toCitations, citedOnly } from "@/lib/answer";
 import { resolveModel } from "@/lib/pricing";
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   const model = resolveModel(reqModel);
   if (!message?.trim()) return new Response("message required", { status: 400 });
 
-  const chunks = await retrieveAll(message);
+  const chunks = await retrieveAllMultiHop(message);
   const citations = toCitations(chunks);
 
   const encoder = new TextEncoder();
