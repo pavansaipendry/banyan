@@ -172,18 +172,31 @@ The signature NotebookLM feature — a two-host podcast — but **customizable**
 
 ---
 
-## 11. What's next — backlog
+## 11. Accounts shell, landing page & token billing (DONE & verified)
 
-Tracked as tasks; full detail in `ROADMAP.md`.
+Turned Banyan from a single-screen tool into a product with a front door and a pricing model.
 
-- **Studio mind map** — the one deferred sub-feature (needs a graph-viz layer).
-- **Polish / hardening** ideas: PDF upload via the public API, source re-processing, auth on the internal `/api/*` routes if deployed, optional paid TTS for downloadable MP3s.
-
-The core product is feature-complete; remaining items are enhancements.
+- **Routing:** landing at `/`, mocked auth at `/login`, the app at `/app` (moved from `/`), plus `/settings`. Headers/links updated; "Sign out" → `/`.
+- **Landing page (`src/app/page.tsx`):** premium monochrome marketing page with **Lenis** smooth scroll (`npm i lenis`) + IntersectionObserver scroll-reveals; hero, feature rows, pricing strip, final CTA. Includes a **"Skip to the app →"** testing shortcut straight to `/app` (no sign-in), per Pavan.
+- **Login (`src/app/login/page.tsx`):** sign-in/sign-up tabs, "Continue with Google" (neutral monochrome G mark — no trademarked color logo), email/password — all **mocked** (any action enters the app; not wired to real auth yet).
+- **Logo:** kept our **original** banyan glyph (`src/components/Logo.tsx`) — generated from scratch, so it's IP-safe by construction (Pavan's "don't get sued" ask). No uploaded logo was found on disk; if one is provided later, drop it in `public/`.
+- **Token billing (the model-usage charge):** we bill for **model tokens only — tools are free**.
+  - `src/lib/pricing.ts` — model catalog + per-MTok rates (Opus 4.8 $5/$25 · Sonnet 4.6 $3/$15 · Haiku 4.5 $1/$5), `resolveModel`, `costUsd`, and `thinkingFor()` which gates adaptive thinking (**Haiku 4.5 doesn't support it — it was 400ing**; caught in verification).
+  - `usage` table + `src/lib/usage.ts` — records every Claude call's input/output tokens + computed cost; captured from `finalMessage()` (streaming chat/ask) and `res.usage` (query/studio/audio). All call sites (internal + v1) accept a `model`.
+  - **Model picker** in the chat & ask bars (frontier → cheap, persisted in localStorage); **`/settings`** shows total cost, tokens, by-model / by-feature breakdown, and recent calls. `GET /api/usage`.
+- **Verified:** real chat on both Haiku and Opus recorded usage with correct per-model cost (Opus ≈6× Haiku); all routes 200; landing renders with no client errors. _Auth is intentionally non-functional for now._
 
 ---
 
-## 12. How to run it
+## 12. What's next — backlog
+
+- **Wire real auth** (Google OAuth + email) and real per-user billing/metering when ready — the UI shell and usage ledger are in place.
+- **Studio mind map** — the one deferred sub-feature (needs a graph-viz layer).
+- **Polish / hardening:** PDF upload via the public API, source re-processing, auth on the internal `/api/*` routes if deployed, optional paid TTS for downloadable MP3s.
+
+---
+
+## 13. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone
