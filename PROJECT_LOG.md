@@ -200,7 +200,22 @@ Banyan is no longer Claude-only — it can use most models on the market.
 
 ---
 
-## 13. What's next — backlog
+## 13. RAG upgrade — Phase 1: hybrid retrieval + reranking (DONE & verified)
+
+Modernized the retrieval core to the research-backed recipe (hybrid + rerank is the consensus across academic benchmarks, Anthropic's Contextual Retrieval, and production case studies).
+
+- **Keyword index:** SQLite **FTS5 (BM25)** over chunks (`chunks_fts`), synced via triggers + one-time backfill (`db.ts`). Zero new dependencies.
+- **Hybrid pipeline** (`src/lib/retrieval.ts`): vector cosine **+** BM25, fused with **Reciprocal Rank Fusion** → ~40-candidate pool → **cross-encoder rerank** → top-K. `retrieveLegacy()` keeps the vector-only baseline for A/B.
+- **Reranker** (`src/lib/rerank.ts`): local cross-encoder `Xenova/ms-marco-MiniLM-L-6-v2` via transformers.js — CPU, **no API key, no cost**; graceful fallback to fusion order on any error.
+- **Eval harness** (`GET /api/eval`): seeds a known corpus, measures vector-only vs hybrid+rerank recall, self-cleans.
+- **Proven:** on easy corpora both tie at ~100% (our vector search is already strong on small/clean notebooks — honest finding); on the **exact-code case** (dense embeddings' documented weak spot) hybrid+rerank lifted **recall@1 90% → 100%** (a missed part code went from not-in-top-5 to rank 1). Real chat still returns grounded, cited answers.
+- **Deferred (cheap follow-ups):** contextual retrieval (LLM-prepend context at ingest — adds ingest cost), chunk-size bump toward ~512 tokens.
+
+**Phase 2 (planned):** GraphRAG as an *additional feature* for global/whole-library questions (wired into "Ask everything"/Studio), gated due to its LLM-per-chunk ingest cost. Pairs with the eventual Postgres/pgvector + auth migration.
+
+---
+
+## 14. What's next — backlog
 
 - **Wire real auth** (Google OAuth + email) and real per-user billing/metering when ready — the UI shell and usage ledger are in place.
 - **Confirm non-Claude prices/IDs** against openrouter.ai/models (billing uses OpenRouter's real cost regardless, so this is display-only).
@@ -209,7 +224,7 @@ Banyan is no longer Claude-only — it can use most models on the market.
 
 ---
 
-## 14. How to run it
+## 15. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone
