@@ -1,4 +1,7 @@
-# OpenNotebook — Project Log
+# Banyan — Project Log
+
+> **Naming (2026-06-12):** formerly "OpenNotebook." Renamed **Banyan** — the tree with many
+> trunks and one root system: notebooks are the branches, your sources are the roots.
 
 _A running record of what we're building, why, how we got here, and what's next._
 
@@ -15,7 +18,7 @@ Last updated: 2026-06-12
 | Backend logic | `src/lib/` (db, embeddings, chunker, extract, ingest, retrieval, claude) |
 | API routes | `src/app/api/` |
 | UI pages | `src/app/page.tsx` (home), `src/app/notebook/[id]/page.tsx` (workspace) |
-| Local database | `data/opennotebook.db` (SQLite — git-ignored, created on first run) |
+| Local database | `data/banyan.db` (SQLite — git-ignored, created on first run) |
 | Secrets | `.env.local` (git-ignored) — needs `ANTHROPIC_API_KEY` |
 | Strategy doc | `ROADMAP.md` |
 | This log | `PROJECT_LOG.md` |

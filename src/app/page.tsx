@@ -45,7 +45,7 @@ export default function Home() {
     <main className="min-h-screen bg-neutral-950 text-neutral-100 px-8 py-12">
       <div className="max-w-5xl mx-auto">
         <header className="mb-10">
-          <h1 className="text-3xl font-semibold tracking-tight">OpenNotebook</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Banyan</h1>
           <p className="text-neutral-400 mt-1">
             Source-grounded research, powered by Claude. Your sources, your answers — with
             citations.

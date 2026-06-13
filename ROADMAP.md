@@ -1,4 +1,4 @@
-# OpenNotebook — Roadmap & Competitive Strategy
+# Banyan — Roadmap & Competitive Strategy
 
 A source-grounded research assistant (NotebookLM-class) powered by Claude, built to win
 where NotebookLM (~12M MAU) falls short.

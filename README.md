@@ -1,6 +1,8 @@
-# OpenNotebook
+# Banyan
 
-A source-grounded research assistant in the spirit of Google DeepMind's **NotebookLM** —
+Like its namesake tree — many trunks, one root system — Banyan grows every answer from
+the sources you plant. A source-grounded research assistant in the spirit of Google
+DeepMind's **NotebookLM** —
 answers questions using only the documents you give it, with citations — built to win where
 NotebookLM is weak (no source cap, web search, cross-notebook ask, public API, full export).
 
@@ -27,7 +29,8 @@ Set `ANTHROPIC_MODEL=claude-haiku-4-5` in `.env.local` for a cheaper model (defa
 
 - ✅ **Phase 1 (done):** notebooks, PDF/URL/text ingestion, grounded streaming chat with inline
   citations, notes. 3-panel workspace.
-- ⏳ **Next:** web-search sources, cross-notebook ask, REST API + export, studio outputs
+- ✅ **Task 2 (done):** "Discover sources" — web search with one-click ingest, no source cap.
+- ⏳ **Next:** REST API + export, cross-notebook ask, studio outputs
   (study guides / mind maps / timelines), Audio Overview with selectable voices.
 
 ## How it works

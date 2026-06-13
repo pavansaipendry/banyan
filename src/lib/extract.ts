@@ -13,7 +13,7 @@ export async function extractPdf(buf: Buffer): Promise<{ text: string }> {
 
 export async function extractUrl(url: string): Promise<{ text: string; title: string }> {
   const res = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0 (OpenNotebook research assistant)" },
+    headers: { "User-Agent": "Mozilla/5.0 (Banyan research assistant)" },
     signal: AbortSignal.timeout(20000),
   });
   if (!res.ok) throw new Error(`Fetch failed: ${res.status}`);

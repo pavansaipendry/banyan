@@ -25,7 +25,7 @@ export async function searchWeb(query: string, limit = 8): Promise<SearchResult[
   const res = await fetch(
     `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`,
     {
-      headers: { "User-Agent": "Mozilla/5.0 (OpenNotebook research assistant)" },
+      headers: { "User-Agent": "Mozilla/5.0 (Banyan research assistant)" },
       signal: AbortSignal.timeout(15000),
     }
   );
