@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS messages (
   citations TEXT,                -- JSON: [{n, sourceId, sourceTitle, snippet}]
   created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS api_keys (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  prefix TEXT NOT NULL,          -- first chars of the key, for display
+  key_hash TEXT NOT NULL UNIQUE, -- sha256 of the full key; plaintext is never stored
+  created_at TEXT DEFAULT (datetime('now')),
+  last_used_at TEXT
+);
 CREATE TABLE IF NOT EXISTS notes (
   id TEXT PRIMARY KEY,
   notebook_id TEXT NOT NULL REFERENCES notebooks(id) ON DELETE CASCADE,

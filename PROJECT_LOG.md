@@ -21,6 +21,7 @@ Last updated: 2026-06-12
 | Local database | `data/banyan.db` (SQLite — git-ignored, created on first run) |
 | Secrets | `.env.local` (git-ignored) — needs `ANTHROPIC_API_KEY` |
 | Strategy doc | `ROADMAP.md` |
+| API reference | `API.md` (public REST API under `/api/v1`) |
 | This log | `PROJECT_LOG.md` |
 
 This is a **separate project** from your portfolio site. Nothing here touches the portfolio.
@@ -110,20 +111,32 @@ The #1 thing NotebookLM users wish they had. There is also **no source cap** any
 
 ---
 
-## 6. What's next — the roadmap
+## 6. Task 4 — Public REST API + full export (DONE & verified)
+
+NotebookLM has no public API and loses citations on copy-paste. We now have both.
+
+- **API-key auth**: keys created/revoked from the home page ("API keys" section). Stored as sha256 hashes (plaintext shown once); format `bny_…`; `last_used_at` tracked.
+- **REST API** under `/api/v1` (`Authorization: Bearer bny_…`): list/create/get/delete notebooks, add sources (URL or text), **stateless grounded query** (`POST …/query` → answer + citations, no chat-history side effects), and export (JSON or Markdown).
+- **One-click export in the UI**: ⬇ Markdown / ⬇ JSON buttons in the notebook header download everything — sources, full chat **with citations intact**, and notes.
+- **Documented** in `API.md` with curl examples for every endpoint.
+- **Files**: `src/lib/apikeys.ts` (create/verify/revoke + auth gate), `src/lib/export.ts` (shared JSON/Markdown builders), `src/lib/answer.ts` (non-streaming grounded answer), `src/app/api/keys/`, `src/app/api/v1/…`, `src/app/api/notebooks/[id]/export/`.
+- **Verified end-to-end**: 401 without/with-bad/with-revoked key; created notebook + ingested source + queried via the API (answer came back with correct `[1]` citation); both export formats; key revocation.
+
+---
+
+## 7. What's next — the roadmap
 
 Tracked as tasks; full detail in `ROADMAP.md`.
 
 - **Task 3 — Cross-notebook search.** A global "ask everything across all my notebooks" mode; citations carry which notebook they came from.
-- **Task 4 — Public REST API + full export.** API-key auth for upload/query/export; one-click Markdown/JSON export of notes, chats, and citations.
 - **Task 5 — Studio outputs.** Generate study guides, FAQs, briefing docs, timelines, and an interactive mind map from your sources.
 - **Task 6 — Audio Overview.** Claude writes a two-host podcast script + TTS, with **selectable voices, tone, and length** (NotebookLM can't customize this).
 
-**Recommended order:** Task 4 next (API — hard for Google to match), then the studio outputs and audio to reach feature parity-plus.
+**Recommended order:** Task 3 next (completes the differentiator trio), then studio outputs and audio to reach feature parity-plus.
 
 ---
 
-## 7. How to run it
+## 8. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone

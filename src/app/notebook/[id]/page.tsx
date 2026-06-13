@@ -237,6 +237,20 @@ export default function NotebookPage({
           ← Notebooks
         </Link>
         <h1 className="font-medium truncate">{title || "…"}</h1>
+        <div className="ml-auto flex gap-2">
+          <a
+            href={`/api/notebooks/${id}/export?format=markdown`}
+            className="text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md px-3 py-1.5"
+          >
+            ⬇ Markdown
+          </a>
+          <a
+            href={`/api/notebooks/${id}/export?format=json`}
+            className="text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md px-3 py-1.5"
+          >
+            ⬇ JSON
+          </a>
+        </div>
       </header>
 
       <div className="flex flex-1 min-h-0">
