@@ -15,9 +15,10 @@ Last updated: 2026-06-12
 |---|---|
 | **Project root** | `/Users/pavansaipendry/Desktop/Projects/notebooklm-clone` |
 | Source code | `src/` (Next.js App Router) |
-| Backend logic | `src/lib/` (db, embeddings, chunker, extract, ingest, retrieval, claude) |
+| Backend logic | `src/lib/` (db, embeddings, chunker, extract, ingest, retrieval, claude, websearch, apikeys, export, answer) |
 | API routes | `src/app/api/` |
-| UI pages | `src/app/page.tsx` (home), `src/app/notebook/[id]/page.tsx` (workspace) |
+| UI pages | `src/app/page.tsx` (home), `src/app/notebook/[id]/page.tsx` (workspace), `src/app/ask/page.tsx` (ask everything) |
+| Design system | `src/app/globals.css` (tokens + motion), `src/components/Logo.tsx`, `src/app/icon.svg` |
 | Local database | `data/banyan.db` (SQLite — git-ignored, created on first run) |
 | Secrets | `.env.local` (git-ignored) — needs `ANTHROPIC_API_KEY` |
 | Strategy doc | `ROADMAP.md` |
@@ -46,6 +47,7 @@ NotebookLM has ~12M monthly active users, which proves the demand is real. The s
    - **LLM:** Claude (Anthropic) — best for grounded Q&A with citations.
    - **Stack:** Next.js full-stack (one TypeScript codebase, deploys free like your portfolio).
 5. **Researched NotebookLM's weaknesses** (Reddit + reviews, 2025–2026) so we'd know exactly where to aim. That research is the foundation of the roadmap.
+6. **Named it Banyan** (was "OpenNotebook") and gave it a real visual identity — organic & warm.
 
 ---
 
@@ -55,18 +57,18 @@ NotebookLM has ~12M monthly active users, which proves the demand is real. The s
 
 **Weak (our wedge):**
 
-| Pain point | NotebookLM | Our answer |
-|---|---|---|
-| Source cap | 50 sources/notebook (free) | No artificial cap |
-| Web search | Can't — only what you upload | "Discover sources" from the web, then ingest |
-| Isolated notebooks | No cross-notebook querying | Global "ask everything" across all notebooks |
-| No public API | Web UI only; people scrape it | Documented REST API |
-| Weak export | Copy-paste loses citations | One-click Markdown/JSON export |
-| Fixed audio voices | Same two voices | Selectable voices, tone, length |
+| Pain point | NotebookLM | Our answer | Status |
+|---|---|---|---|
+| Source cap | 50 sources/notebook (free) | No artificial cap | ✅ |
+| Web search | Can't — only what you upload | "Discover sources" from the web, then ingest | ✅ |
+| Isolated notebooks | No cross-notebook querying | Global "ask everything" across all notebooks | ✅ |
+| No public API | Web UI only; people scrape it | Documented REST API | ✅ |
+| Weak export | Copy-paste loses citations | One-click Markdown/JSON export | ✅ |
+| Fixed audio voices | Same two voices | Selectable voices, tone, length | ⏳ Task 6 |
 
 ---
 
-## 4. What we've done so far — Phase 1 (DONE & verified)
+## 4. Phase 1 — core RAG (DONE & verified)
 
 A working, source-grounded research app. Verified end-to-end: ingested a real document, asked a question, and Claude streamed back an answer with an inline `[1]` citation pointing to the exact source passage.
 
@@ -82,64 +84,64 @@ A working, source-grounded research app. Verified end-to-end: ingested a real do
 - **Paragraph-aware chunking** tuned for dense documents, with overlap.
 - **Retrieval**: embed the question, cosine-match against the notebook's chunks.
 - **Grounded streaming chat**: Claude answers *only* from retrieved excerpts, with inline `[n]` citations; refuses to invent facts when sources don't cover the question.
-- **Citations UI**: hover a citation chip to see the source snippet.
-- **Notes**: save any answer to a notes panel.
-- **3-panel workspace**: sources (left) · chat (center) · notes (right).
+- **Citations UI**, **notes**, and a **3-panel workspace** (sources · chat · notes).
 
 **How the pieces map to files**
-- `src/lib/db.ts` — SQLite schema (notebooks, sources, chunks, messages, notes).
+- `src/lib/db.ts` — SQLite schema (notebooks, sources, chunks, messages, notes, api_keys).
 - `src/lib/embeddings.ts` — local MiniLM embeddings + cosine similarity.
 - `src/lib/chunker.ts` — paragraph/sentence chunking with overlap.
 - `src/lib/extract.ts` — PDF and URL text extraction.
 - `src/lib/ingest.ts` — chunk → embed → store pipeline.
-- `src/lib/retrieval.ts` — top-K semantic search over a notebook.
+- `src/lib/retrieval.ts` — top-K semantic search (per-notebook and cross-notebook).
 - `src/lib/claude.ts` — Claude client + the grounded system prompt.
-- `src/app/api/...` — REST routes for notebooks, sources, chat (SSE streaming), notes.
-- `src/app/page.tsx`, `src/app/notebook/[id]/page.tsx` — the UI.
 
 ---
 
 ## 5. Task 2 — Web search as a source (DONE & verified)
 
-The #1 thing NotebookLM users wish they had. There is also **no source cap** anywhere in the code — that half of the task was already true by construction.
+The #1 thing NotebookLM users wish they had. There is also **no source cap** anywhere in the code.
 
-- **"🔍 Discover sources"** button in the sources panel: type a query, get web results (title, domain, snippet), and one-click **＋ Add** any of them. The panel stays open so you can add several; already-added results show "✓ Added".
-- **Provenance is preserved**: ingested results are `url`-type sources with `origin` = the page URL, flowing through the same chunk → embed → cite pipeline.
-- **Zero cost**: search uses DuckDuckGo's HTML endpoint (no API key), parsed with cheerio. Ads are filtered; DDG redirect links are resolved to the real target URL.
-- **Files**: `src/lib/websearch.ts` (search + parsing), `src/app/api/search/route.ts` (`GET /api/search?q=`), UI in `src/app/notebook/[id]/page.tsx`.
-- **Verified end-to-end**: searched live, ingested a result via the API, confirmed it chunked/embedded with correct provenance (`status: ready`).
+- **"🔍 Discover sources"** button in the sources panel: type a query, get web results, one-click **＋ Add**. Provenance preserved (url-type source, origin = page URL).
+- **Zero cost**: DuckDuckGo HTML endpoint (no API key), parsed with cheerio.
+- **Files**: `src/lib/websearch.ts`, `src/app/api/search/route.ts`, UI in the notebook page.
 
 ---
 
 ## 6. Task 4 — Public REST API + full export (DONE & verified)
 
-NotebookLM has no public API and loses citations on copy-paste. We now have both.
-
-- **API-key auth**: keys created/revoked from the home page ("API keys" section). Stored as sha256 hashes (plaintext shown once); format `bny_…`; `last_used_at` tracked.
-- **REST API** under `/api/v1` (`Authorization: Bearer bny_…`): list/create/get/delete notebooks, add sources (URL or text), **stateless grounded query** (`POST …/query` → answer + citations, no chat-history side effects), and export (JSON or Markdown).
-- **One-click export in the UI**: ⬇ Markdown / ⬇ JSON buttons in the notebook header download everything — sources, full chat **with citations intact**, and notes.
-- **Documented** in `API.md` with curl examples for every endpoint.
-- **Files**: `src/lib/apikeys.ts` (create/verify/revoke + auth gate), `src/lib/export.ts` (shared JSON/Markdown builders), `src/lib/answer.ts` (non-streaming grounded answer), `src/app/api/keys/`, `src/app/api/v1/…`, `src/app/api/notebooks/[id]/export/`.
-- **Verified end-to-end**: 401 without/with-bad/with-revoked key; created notebook + ingested source + queried via the API (answer came back with correct `[1]` citation); both export formats; key revocation.
+- **API-key auth**: keys created/revoked from the home page; sha256-hashed (`bny_…`, shown once).
+- **REST API** under `/api/v1` (`Authorization: Bearer bny_…`): notebooks CRUD, add sources (url/text), stateless grounded **query**, export (JSON/Markdown).
+- **One-click UI export**: ⬇ Markdown / ⬇ JSON — keeps chat **citations intact**.
+- **Documented** in `API.md`.
+- **Files**: `src/lib/apikeys.ts`, `src/lib/export.ts`, `src/lib/answer.ts`, `src/app/api/keys/`, `src/app/api/v1/…`, `src/app/api/notebooks/[id]/export/`.
 
 ---
 
 ## 7. Task 3 — Cross-notebook "Ask everything" (DONE & verified)
 
-NotebookLM silos every notebook; you can't query across them. We can.
+- **"🌳 Ask everything"** → `/ask`, a streaming chat that retrieves across **all** notebooks.
+- **Provenance in every citation**: `notebookId`/`notebookTitle`; chips read `[n] Notebook › Source` and link to the notebook.
+- **Public API**: `POST /api/v1/query` (no notebook id) answers globally.
+- **Files**: `retrieveAll` in `src/lib/retrieval.ts`, global mode in `src/lib/answer.ts`, `src/app/api/ask/route.ts`, `src/app/api/v1/query/route.ts`, `src/app/ask/page.tsx`.
 
-- **"🌐 Ask everything"** entry point on the home page → `/ask`, a streaming chat that retrieves across **all** notebooks at once.
-- **Provenance in every citation**: cross-notebook citations carry `notebookId`/`notebookTitle`; the chips read `[n] Notebook › Source` and link straight to that notebook.
-- **Retrieval refactor**: one `search()` does both modes — `retrieve(notebookId, …)` (scoped, unchanged) and `retrieveAll(…)` (all notebooks). The grounded system prompt names the notebook each excerpt came from so Claude can attribute correctly. Verified that scoped notebook queries stay isolated (no cross-leak).
-- **Public API**: `POST /api/v1/query` (no notebook id) answers across everything with provenance-bearing citations; documented in `API.md`.
-- **Files**: `src/lib/retrieval.ts` (`retrieveAll`), `src/lib/answer.ts` (global mode + shared `toCitations`/`citedOnly`), `src/app/api/ask/route.ts` (SSE), `src/app/api/v1/query/route.ts`, `src/app/ask/page.tsx`.
-- **Verified end-to-end**: built "Oceans" + "Mountains" notebooks, asked one question spanning both — answer cited `[1]` from Oceans and `[2]` from Mountains, each tagged with its notebook.
-
-This completes the differentiator trio (web search · public API · cross-notebook).
+This completes the **differentiator trio**: web search · public API · cross-notebook.
 
 ---
 
-## 8. What's next — the roadmap
+## 8. Frontend redesign — "organic & warm" (DONE & verified)
+
+Gave Banyan a real visual identity (was a flat black dev-tool look).
+
+- **Design direction:** organic & warm — deep charcoal-green canvas, amber/gold primary accent, leaf-green for the global/cross-notebook surfaces. (Chosen by Pavan from 3 options.)
+- **Token system** in `globals.css` (`--color-canvas/surface/edge/ink/amber/leaf…`), layered surfaces, radial-glow background, custom scrollbars, amber selection.
+- **Motion (CSS-only, no new deps):** fade-up/pop entrance, streaming typing-dots, shimmer skeleton, glassmorphism headers/footers; honors `prefers-reduced-motion`.
+- **Brand:** `src/components/Logo.tsx` (canopy + aerial-roots glyph) + `src/app/icon.svg` favicon (default Next favicon removed).
+- **Pages:** home (hero + gradient wordmark, elevated notebook cards, polished empty state, copy-to-clipboard API keys), notebook workspace (glass header, source tiles + status pills, assistant avatar + streaming indicator, accent citation chips), ask-everything (distinct green identity, notebook-path chips).
+- **Verified:** fresh Turbopack build serves the new tokens (`--color-canvas`, `--color-leaf`×16, `typing-dot`, `fade-up`, `prose-banyan`); all routes 200; old palette gone. _Note: a stale dev-server cache initially served the old CSS — fixed by killing the pre-redesign server, clearing `.next`, and restarting._
+
+---
+
+## 9. What's next — the roadmap
 
 Tracked as tasks; full detail in `ROADMAP.md`.
 
@@ -150,7 +152,7 @@ Tracked as tasks; full detail in `ROADMAP.md`.
 
 ---
 
-## 9. How to run it
+## 10. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone
@@ -159,4 +161,4 @@ npm run dev
 # open http://localhost:3000
 ```
 
-Ingestion, embeddings, and retrieval all work without a key — only the chat answer needs `ANTHROPIC_API_KEY`.
+Ingestion, embeddings, web search, retrieval, and export all work without a key — only the chat answer needs `ANTHROPIC_API_KEY`.
