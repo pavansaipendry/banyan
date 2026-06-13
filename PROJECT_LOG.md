@@ -216,7 +216,8 @@ Modernized the retrieval core to the research-backed recipe (hybrid + rerank is 
   - 100-Q (Haiku gen): vector-only EM 46% / both-gold 64% → full pipeline EM 54% / both-gold 74% (true acc ~67%). Error split: ~13% verbose-but-right (eval artifact), ~18% retrieval miss, ~15% reasoning miss.
   - +Multi-hop (100-Q): TRUE acc 67%→76%, EM 51%→61%, F1 0.66→0.73, both-gold 75%→82%, retrieval-miss 17→12 AND reasoning-miss 16→12. Multi-hop is what converted the retrieval gains into answers.
   - **Honest take:** ~67% true accuracy with the *cheap* model is okay-not-great; clear path up: LLM-judge eval (reveals true score), Opus for reasoning, multi-hop (done) for retrieval.
-- **Deferred (cheap follow-ups):** LLM-judge scoring in the benchmark, contextual retrieval (adds ingest cost), chunk-size→~512.
+- **LLM-judge scoring (DONE):** the benchmark now grades semantic correctness, not just string overlap. `GET /api/benchmark?judge=1` runs a cheap Haiku grader per (question × arm) that reads question + gold + prediction and returns YES/NO — counting paraphrases EM/F1/`contains` miss (gold "American" vs pred "United States"; gold "yes" vs "Yes, both were directors"). Output gains a `true-accuracy% (LLM-judge)` field per arm, and the error-split (`verbose_right` / `reasoning_miss` / `retrieval_miss`) is driven by the judge verdict instead of the brittle substring test when it's on. Graceful: any judge-call error falls back to `contains` so a flaky call never breaks a 100-question run. Off by default (`?judge=1` to enable). Verified live (n=3): judge runs, records usage, feeds the diagnosis, surfaces true accuracy.
+- **Deferred (cheap follow-ups):** contextual retrieval (adds ingest cost), chunk-size→~512.
 
 **Phase 2 (planned):** GraphRAG as an *additional feature* for global/whole-library questions (wired into "Ask everything"/Studio), gated due to its LLM-per-chunk ingest cost. Pairs with the eventual Postgres/pgvector + auth migration.
 

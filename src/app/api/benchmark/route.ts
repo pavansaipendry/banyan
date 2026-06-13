@@ -27,6 +27,7 @@ interface HotpotRow {
 }
 
 const GEN_MODEL: ModelId = "claude-haiku-4-5"; // held fixed so we isolate retrieval
+const JUDGE_MODEL: ModelId = "claude-haiku-4-5"; // cheap semantic grader for ?judge=1
 
 function normalize(s: string): string {
   return s
@@ -56,6 +57,40 @@ function f1(pred: string, gold: string): number {
 }
 const contains = (pred: string, gold: string) => normalize(pred).includes(normalize(gold));
 
+// LLM-judge: the gold-standard QA grader. EM/F1/contains all undercount answers
+// that are semantically right but worded differently (gold "American" vs pred
+// "United States"; gold "yes" vs pred "Yes, both were directors."). A cheap
+// Haiku pass reads the question + gold + prediction and returns a hard yes/no.
+// Graceful: any error → fall back to the `contains` heuristic so a flaky judge
+// call never crashes a 100-question run.
+async function judge(question: string, gold: string, pred: string): Promise<boolean> {
+  try {
+    const { text, usage } = await llmGenerate({
+      model: JUDGE_MODEL,
+      maxTokens: 4,
+      system:
+        "You grade short-answer QA. Given a QUESTION, the REFERENCE answer, and a CANDIDATE answer, decide if the candidate conveys the same correct answer as the reference — ignore wording, extra words, formatting, or partial phrasing as long as the key fact matches. Reply with exactly one word: YES or NO.",
+      messages: [
+        {
+          role: "user",
+          content: `QUESTION: ${question}\nREFERENCE: ${gold}\nCANDIDATE: ${pred}`,
+        },
+      ],
+    });
+    recordUsage({
+      notebookId: null,
+      model: JUDGE_MODEL,
+      feature: "query",
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      costUsd: usage.costUsd,
+    });
+    return /^\s*yes/i.test(text);
+  } catch {
+    return contains(pred, gold); // never let the judge break the run
+  }
+}
+
 async function answer(question: string, chunks: { text: string }[]): Promise<string> {
   const context = chunks.map((c, i) => `[${i + 1}] ${c.text}`).join("\n\n");
   const { text, usage } = await llmGenerate({
@@ -82,6 +117,7 @@ export async function GET(req: NextRequest) {
   const n = Math.min(Number(sp.get("n") ?? 20), 50);
   const offset = Number(sp.get("offset") ?? 0);
   const hardOnly = sp.get("hard") === "1";
+  const useJudge = sp.get("judge") === "1"; // adds a cheap Haiku semantic grade per arm
   // standard HotpotQA dev (distractor) sample; ?hard=1 restricts to hard level
   const res = await fetch(
     `https://datasets-server.huggingface.co/rows?dataset=hotpotqa%2Fhotpot_qa&config=distractor&split=validation&offset=${offset}&length=${n}`
@@ -93,9 +129,9 @@ export async function GET(req: NextRequest) {
   if (rows.length === 0) return NextResponse.json({ error: "no rows fetched" }, { status: 502 });
 
   const tally = {
-    vectorOnly: { em: 0, f1: 0, contains: 0, bothGold: 0 },
-    full: { em: 0, f1: 0, contains: 0, bothGold: 0 },
-    multiHop: { em: 0, f1: 0, contains: 0, bothGold: 0 },
+    vectorOnly: { em: 0, f1: 0, contains: 0, bothGold: 0, judge: 0 },
+    full: { em: 0, f1: 0, contains: 0, bothGold: 0, judge: 0 },
+    multiHop: { em: 0, f1: 0, contains: 0, bothGold: 0, judge: 0 },
   };
   const blankDiag = () => ({ exact: 0, verbose_right: 0, retrieval_miss: 0, reasoning_miss: 0 });
   const diagnosis = { full: blankDiag(), multiHop: blankDiag() };
@@ -126,14 +162,18 @@ export async function GET(req: NextRequest) {
         const pred = await answer(row.question, chunks);
         const isEm = em(pred, row.answer);
         const hasGold = contains(pred, row.answer);
+        // When the judge is on, it (not the brittle substring test) decides
+        // correctness — so the diagnosis split reflects true accuracy.
+        const isRight = useJudge ? await judge(row.question, row.answer, pred) : hasGold;
         tally[key].em += isEm;
         tally[key].f1 += f1(pred, row.answer);
         tally[key].contains += hasGold ? 1 : 0;
+        tally[key].judge += isRight ? 1 : 0;
         tally[key].bothGold += bothGold;
         if (key === "full" || key === "multiHop") {
           const cat = isEm
             ? "exact"
-            : hasGold
+            : isRight
               ? "verbose_right" // correct answer, just not exact-match (eval artifact)
               : bothGold
                 ? "reasoning_miss" // had both gold paragraphs, still wrong → generation
@@ -156,6 +196,7 @@ export async function GET(req: NextRequest) {
     "EM%": pct(t.em),
     "F1": Math.round((t.f1 / N) * 100) / 100,
     "answer-contains-gold%": pct(t.contains),
+    ...(useJudge ? { "true-accuracy% (LLM-judge)": pct(t.judge) } : {}),
     "both-gold-retrieved%": pct(t.bothGold),
   });
 
@@ -163,6 +204,7 @@ export async function GET(req: NextRequest) {
     benchmark: "HotpotQA (distractor, hard, multi-hop)",
     questions: N,
     genModel: GEN_MODEL,
+    judge: useJudge ? JUDGE_MODEL : "off (pass ?judge=1 for LLM-judged true accuracy)",
     vectorOnly: fmt(tally.vectorOnly),
     fullPipeline: fmt(tally.full),
     multiHop: fmt(tally.multiHop),
