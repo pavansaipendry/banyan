@@ -1,21 +1,24 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-/* ── Banyan design tokens — organic & warm ───────────────────────────── */
+/* ── Banyan design tokens — monochrome "quiet luxury" ────────────────────
+   True-neutral near-black base, white as the only accent, hairline borders.
+   "accent" tokens are intentionally white/near-white; "accent2" is a soft
+   neutral for secondary surfaces (no color). */
 @theme {
-  --color-canvas: #0b110d;       /* deepest background */
-  --color-bark: #0f1712;         /* raised background */
-  --color-surface: #131e17;      /* panels / cards */
-  --color-surface2: #18261d;     /* hover / inset */
-  --color-edge: #233029;         /* subtle borders */
-  --color-edge2: #32453a;        /* stronger borders */
-  --color-ink: #f1efe7;          /* primary text (warm off-white) */
-  --color-muted: #9aa89b;        /* secondary text */
-  --color-faint: #66726a;        /* tertiary text */
-  --color-amber: #e3a85c;        /* primary accent */
-  --color-amber-bright: #f2c684; /* accent highlight */
-  --color-amber-deep: #b07f33;   /* accent pressed */
-  --color-leaf: #5cb887;         /* nature / success accent */
+  --color-canvas: #08090b;       /* true near-black background */
+  --color-bark: #0d0e11;         /* raised background */
+  --color-surface: #101114;      /* panels / cards */
+  --color-surface2: #16181c;     /* hover / inset */
+  --color-edge: #23252b;         /* hairline borders */
+  --color-edge2: #32353c;        /* stronger borders */
+  --color-ink: #f5f6f7;          /* primary text */
+  --color-muted: #8b9099;        /* secondary text */
+  --color-faint: #565b63;        /* tertiary text */
+  --color-accent: #f5f6f7;       /* accent = white */
+  --color-accent-bright: #ffffff;
+  --color-accent-deep: #c9ccd2;
+  --color-accent2: #c2c6cd;      /* soft neutral (secondary) */
 }
 
 @theme inline {
@@ -32,15 +35,15 @@ body {
   color: var(--color-ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   background:
-    radial-gradient(1100px 560px at 50% -12%, rgba(227, 168, 92, 0.08), transparent 60%),
-    radial-gradient(900px 520px at 100% 0%, rgba(92, 184, 135, 0.05), transparent 55%),
+    radial-gradient(1100px 600px at 50% -16%, rgba(255, 255, 255, 0.035), transparent 60%),
     var(--color-canvas);
   background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* selection + scrollbars */
 ::selection {
-  background: rgba(227, 168, 92, 0.28);
+  background: rgba(255, 255, 255, 0.16);
   color: #fff;
 }
 ::-webkit-scrollbar {
@@ -51,13 +54,13 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a3a30;
+  background: #2a2d33;
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3a4d40;
+  background: #3a3e46;
   background-clip: padding-box;
 }
 
@@ -81,10 +84,6 @@ body {
   0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
   40% { opacity: 1; transform: translateY(-3px); }
 }
-@keyframes glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(227, 168, 92, 0); }
-  50% { box-shadow: 0 0 22px 0 rgba(227, 168, 92, 0.18); }
-}
 
 .animate-fade-up { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-fade-in { animation: fade-in 0.35s ease both; }
@@ -96,7 +95,7 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: var(--color-amber);
+  background: var(--color-accent);
   animation: typing 1.2s infinite ease-in-out;
 }
 .typing-dot:nth-child(2) { animation-delay: 0.15s; }
@@ -112,15 +111,15 @@ body {
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(241, 239, 231, 0.06), transparent);
+  background: linear-gradient(90deg, transparent, rgba(245, 246, 247, 0.06), transparent);
   animation: shimmer 1.4s infinite;
 }
 
 /* glass surfaces */
 .glass {
-  background: color-mix(in srgb, var(--color-bark) 72%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--color-bark) 68%, transparent);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -135,12 +134,12 @@ body {
   --tw-prose-body: var(--color-ink);
   --tw-prose-headings: #fff;
   --tw-prose-bold: #fff;
-  --tw-prose-links: var(--color-amber-bright);
+  --tw-prose-links: #ffffff;
   --tw-prose-bullets: var(--color-edge2);
   --tw-prose-hr: var(--color-edge);
   --tw-prose-quotes: var(--color-muted);
-  --tw-prose-quote-borders: var(--color-amber-deep);
-  --tw-prose-code: var(--color-amber-bright);
-  --tw-prose-pre-bg: #0a0f0c;
-  --tw-prose-pre-code: #d8e0d8;
+  --tw-prose-quote-borders: var(--color-edge2);
+  --tw-prose-code: #e6e8eb;
+  --tw-prose-pre-bg: #0c0d10;
+  --tw-prose-pre-code: #d8dade;
 }

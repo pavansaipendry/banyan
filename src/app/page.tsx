@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+// monochrome theme: accent/accent2 tokens resolve to white/neutral
 
 interface Notebook {
   id: string;
@@ -97,10 +98,10 @@ export default function Home() {
       <div className="max-w-5xl mx-auto">
         <header className="mb-12 animate-fade-up">
           <div className="flex items-center gap-3">
-            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-amber shadow-lg shadow-black/40">
+            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-accent shadow-lg shadow-black/40">
               <Logo className="w-7 h-7" />
             </span>
-            <h1 className="text-4xl font-semibold tracking-tight bg-gradient-to-br from-ink to-amber-bright bg-clip-text text-transparent">
+            <h1 className="text-4xl font-semibold tracking-[-0.02em] text-ink">
               Banyan
             </h1>
           </div>
@@ -119,11 +120,11 @@ export default function Home() {
                 onChange={(e) => setTitle(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && createNotebook()}
                 placeholder="Notebook title…"
-                className="flex-1 bg-surface border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-amber/60 focus:ring-2 focus:ring-amber/15 transition"
+                className="flex-1 bg-surface border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 transition"
               />
               <button
                 onClick={createNotebook}
-                className="bg-amber text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-amber-bright transition active:scale-[0.97]"
+                className="bg-accent text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-accent-bright transition active:scale-[0.97]"
               >
                 Create
               </button>
@@ -138,16 +139,16 @@ export default function Home() {
             <>
               <button
                 onClick={() => setCreating(true)}
-                className="group bg-amber text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-amber-bright transition active:scale-[0.97] shadow-lg shadow-amber/10"
+                className="group bg-accent text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-accent-bright transition active:scale-[0.97] shadow-lg shadow-accent/10"
               >
                 <span className="inline-block group-hover:rotate-90 transition-transform duration-300">＋</span>{" "}
                 New notebook
               </button>
               <Link
                 href="/ask"
-                className="rounded-xl px-4 py-2.5 text-sm font-medium border border-edge2 bg-surface/60 hover:bg-surface2 hover:border-leaf/40 transition"
+                className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium border border-edge2 bg-surface/60 hover:bg-surface2 hover:border-accent/30 transition"
               >
-                🌳 Ask everything
+                <Logo className="w-4 h-4 text-muted" /> Ask everything
               </Link>
             </>
           )}
@@ -157,7 +158,7 @@ export default function Home() {
           {notebooks.map((nb, i) => (
             <div
               key={nb.id}
-              className="group relative rounded-2xl p-px bg-gradient-to-b from-edge2/60 to-edge/30 hover:from-amber/50 hover:to-amber/10 transition-colors animate-fade-up"
+              className="group relative rounded-2xl p-px bg-gradient-to-b from-edge2/60 to-edge/30 hover:from-accent/50 hover:to-accent/10 transition-colors animate-fade-up"
               style={{ animationDelay: `${Math.min(i, 8) * 45 + 100}ms` }}
             >
               <div className="relative h-full rounded-[15px] bg-surface p-5 hover:bg-surface2 transition-colors">
@@ -210,8 +211,8 @@ export default function Home() {
           {showKeys && (
             <div className="mt-4 max-w-2xl space-y-3 animate-fade-up">
               <p className="text-xs text-faint">
-                Keys grant full access to the REST API (<code className="text-amber/80">/api/v1</code>).
-                See <code className="text-amber/80">API.md</code> for endpoints and examples.
+                Keys grant full access to the REST API (<code className="text-accent/80">/api/v1</code>).
+                See <code className="text-accent/80">API.md</code> for endpoints and examples.
               </p>
               <div className="flex gap-2">
                 <input
@@ -219,20 +220,20 @@ export default function Home() {
                   onChange={(e) => setKeyName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && createKey()}
                   placeholder="Key name (e.g. my-script)…"
-                  className="flex-1 bg-surface border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-amber/60 focus:ring-2 focus:ring-amber/15 transition"
+                  className="flex-1 bg-surface border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 transition"
                 />
                 <button
                   onClick={createKey}
                   disabled={!keyName.trim()}
-                  className="bg-amber text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-40 hover:bg-amber-bright transition active:scale-[0.97]"
+                  className="bg-accent text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-40 hover:bg-accent-bright transition active:scale-[0.97]"
                 >
                   Create key
                 </button>
               </div>
               {freshKey && (
-                <div className="rounded-xl bg-surface border border-amber/40 p-3.5 animate-pop">
+                <div className="rounded-xl bg-surface border border-accent/40 p-3.5 animate-pop">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-amber-bright">
+                    <span className="text-xs text-accent-bright">
                       Copy this key now — it won&apos;t be shown again.
                     </span>
                     <button
@@ -240,12 +241,12 @@ export default function Home() {
                         navigator.clipboard.writeText(freshKey);
                         setCopied(true);
                       }}
-                      className="text-xs rounded-md bg-bark border border-edge px-2 py-1 hover:border-amber/50 transition"
+                      className="text-xs rounded-md bg-bark border border-edge px-2 py-1 hover:border-accent/50 transition"
                     >
                       {copied ? "✓ Copied" : "Copy"}
                     </button>
                   </div>
-                  <code className="block break-all select-all text-xs font-mono text-leaf">
+                  <code className="block break-all select-all text-xs font-mono text-accent2">
                     {freshKey}
                   </code>
                 </div>
@@ -255,7 +256,7 @@ export default function Home() {
                   key={k.id}
                   className="flex items-center gap-3 rounded-xl bg-surface border border-edge px-3.5 py-2.5 text-xs hover:border-edge2 transition"
                 >
-                  <span className="grid place-items-center w-7 h-7 rounded-lg bg-bark border border-edge text-amber">
+                  <span className="grid place-items-center w-7 h-7 rounded-lg bg-bark border border-edge text-accent">
                     🔑
                   </span>
                   <span className="font-medium text-ink">{k.name}</span>

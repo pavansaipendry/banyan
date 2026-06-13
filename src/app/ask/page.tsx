@@ -95,15 +95,15 @@ export default function AskEverythingPage() {
           href="/"
           className="flex items-center gap-2 text-muted hover:text-ink text-sm transition"
         >
-          <span className="text-amber">
+          <span className="text-accent">
             <Logo className="w-5 h-5" />
           </span>
           Notebooks
         </Link>
         <span className="text-edge2">/</span>
         <h1 className="font-medium text-ink flex items-center gap-2">
-          <span className="grid place-items-center w-6 h-6 rounded-md bg-leaf/15 border border-leaf/30 text-xs">
-            🌳
+          <span className="grid place-items-center w-6 h-6 rounded-md bg-surface border border-edge text-accent">
+            <Logo className="w-3.5 h-3.5" />
           </span>
           Ask everything
         </h1>
@@ -120,8 +120,8 @@ export default function AskEverythingPage() {
               className={`animate-fade-up ${m.role === "user" ? "flex justify-end" : "flex gap-3"}`}
             >
               {m.role === "assistant" && (
-                <span className="grid place-items-center w-8 h-8 rounded-lg bg-leaf/10 border border-leaf/30 text-leaf shrink-0 mt-0.5 text-sm">
-                  🌳
+                <span className="grid place-items-center w-8 h-8 rounded-lg bg-surface border border-edge text-accent shrink-0 mt-0.5">
+                  <Logo className="w-4 h-4" />
                 </span>
               )}
               <div
@@ -137,9 +137,9 @@ export default function AskEverythingPage() {
                       <ReactMarkdown>{m.content}</ReactMarkdown>
                     ) : (
                       <div className="flex gap-1.5 py-2">
-                        <span className="typing-dot" style={{ background: "var(--color-leaf)" }} />
-                        <span className="typing-dot" style={{ background: "var(--color-leaf)" }} />
-                        <span className="typing-dot" style={{ background: "var(--color-leaf)" }} />
+                        <span className="typing-dot" />
+                        <span className="typing-dot" />
+                        <span className="typing-dot" />
                       </div>
                     )}
                     {m.citations && m.citations.length > 0 && (
@@ -149,13 +149,13 @@ export default function AskEverythingPage() {
                             key={c.n}
                             href={c.notebookId ? `/notebook/${c.notebookId}` : "#"}
                             title={c.snippet}
-                            className="inline-flex items-center gap-1 text-[10px] bg-leaf/10 border border-leaf/25 rounded-full pl-1.5 pr-2 py-0.5 text-leaf hover:bg-leaf/20 transition"
+                            className="inline-flex items-center gap-1 text-[10px] bg-accent2/10 border border-accent2/25 rounded-full pl-1.5 pr-2 py-0.5 text-accent2 hover:bg-accent2/20 transition"
                           >
-                            <span className="grid place-items-center w-3.5 h-3.5 rounded-full bg-leaf/20 text-[8px] font-semibold">
+                            <span className="grid place-items-center w-3.5 h-3.5 rounded-full bg-accent2/20 text-[8px] font-semibold">
                               {c.n}
                             </span>
                             {c.notebookTitle ? (
-                              <span className="text-leaf/70">{c.notebookTitle} ›</span>
+                              <span className="text-accent2/70">{c.notebookTitle} ›</span>
                             ) : null}{" "}
                             {c.sourceTitle.slice(0, 30)}
                           </Link>
@@ -171,8 +171,8 @@ export default function AskEverythingPage() {
           ))}
           {messages.length === 0 && (
             <div className="text-center pt-16">
-              <span className="grid place-items-center w-12 h-12 rounded-2xl bg-leaf/10 border border-leaf/30 text-2xl mx-auto mb-4">
-                🌳
+              <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-accent mx-auto mb-4">
+                <Logo className="w-7 h-7" />
               </span>
               <p className="text-muted text-sm">
                 Ask across <em>all</em> your notebooks at once.
@@ -194,12 +194,12 @@ export default function AskEverythingPage() {
             onKeyDown={(e) => e.key === "Enter" && send()}
             placeholder="Ask across all notebooks…"
             disabled={busy}
-            className="flex-1 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm outline-none focus:border-leaf/60 focus:ring-2 focus:ring-leaf/15 disabled:opacity-50 transition"
+            className="flex-1 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm outline-none focus:border-accent/40 focus:ring-2 focus:ring-accent/10 disabled:opacity-50 transition"
           />
           <button
             onClick={send}
             disabled={busy || !input.trim()}
-            className="bg-leaf text-canvas rounded-xl px-5 text-sm font-semibold disabled:opacity-40 hover:brightness-110 transition active:scale-[0.97]"
+            className="bg-accent text-canvas rounded-xl px-5 text-sm font-semibold disabled:opacity-40 hover:bg-accent-bright transition active:scale-[0.97]"
           >
             {busy ? "…" : "Send"}
           </button>

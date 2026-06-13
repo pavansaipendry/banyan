@@ -241,7 +241,7 @@ export default function NotebookPage({
           href="/"
           className="flex items-center gap-2 text-muted hover:text-ink text-sm transition"
         >
-          <span className="text-amber">
+          <span className="text-accent">
             <Logo className="w-5 h-5" />
           </span>
           Notebooks
@@ -280,7 +280,7 @@ export default function NotebookPage({
                       ? fileRef.current?.click()
                       : setAdding(label.toLowerCase() as "url" | "text")
                   }
-                  className="flex-1 text-xs bg-surface border border-edge hover:border-amber/40 hover:bg-surface2 rounded-lg py-1.5 transition"
+                  className="flex-1 text-xs bg-surface border border-edge hover:border-accent/40 hover:bg-surface2 rounded-lg py-1.5 transition"
                 >
                   {label}
                 </button>
@@ -292,7 +292,7 @@ export default function NotebookPage({
                 setAddValue("");
                 setSearchResults(null);
               }}
-              className="mt-2 w-full text-xs rounded-lg py-1.5 border border-leaf/30 bg-leaf/5 text-leaf hover:bg-leaf/10 transition"
+              className="mt-2 w-full text-xs rounded-lg py-1.5 border border-accent2/30 bg-accent2/5 text-accent2 hover:bg-accent2/10 transition"
             >
               🔍 Discover sources
             </button>
@@ -319,12 +319,12 @@ export default function NotebookPage({
                     onChange={(e) => setAddValue(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && searchSources()}
                     placeholder="Search the web…"
-                    className="flex-1 min-w-0 bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-leaf/50 transition"
+                    className="flex-1 min-w-0 bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-accent2/50 transition"
                   />
                   <button
                     disabled={searching || !addValue.trim()}
                     onClick={searchSources}
-                    className="text-xs bg-leaf text-canvas rounded-lg px-3 py-1.5 font-semibold disabled:opacity-50 transition"
+                    className="text-xs bg-accent2 text-canvas rounded-lg px-3 py-1.5 font-semibold disabled:opacity-50 transition"
                   >
                     {searching ? "…" : "Search"}
                   </button>
@@ -359,7 +359,7 @@ export default function NotebookPage({
                           <button
                             disabled={added || ingestingUrl !== null}
                             onClick={() => addSearchResult(r)}
-                            className="mt-1.5 text-[11px] text-leaf bg-leaf/10 hover:bg-leaf/20 rounded px-2 py-0.5 disabled:opacity-50 transition"
+                            className="mt-1.5 text-[11px] text-accent2 bg-accent2/10 hover:bg-accent2/20 rounded px-2 py-0.5 disabled:opacity-50 transition"
                           >
                             {added
                               ? "✓ Added"
@@ -385,7 +385,7 @@ export default function NotebookPage({
                     value={addValue}
                     onChange={(e) => setAddValue(e.target.value)}
                     placeholder="https://…"
-                    className="w-full bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-amber/50 transition"
+                    className="w-full bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-accent/50 transition"
                   />
                 ) : (
                   <textarea
@@ -394,7 +394,7 @@ export default function NotebookPage({
                     onChange={(e) => setAddValue(e.target.value)}
                     placeholder="Paste text…"
                     rows={5}
-                    className="w-full bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-amber/50 resize-none transition"
+                    className="w-full bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-accent/50 resize-none transition"
                   />
                 )}
                 <div className="flex gap-2">
@@ -405,7 +405,7 @@ export default function NotebookPage({
                         adding === "url" ? { url: addValue } : { text: addValue }
                       )
                     }
-                    className="text-xs bg-amber text-canvas rounded-lg px-3 py-1.5 font-semibold disabled:opacity-50 hover:bg-amber-bright transition"
+                    className="text-xs bg-accent text-canvas rounded-lg px-3 py-1.5 font-semibold disabled:opacity-50 hover:bg-accent-bright transition"
                   >
                     {ingesting ? "Ingesting…" : "Add"}
                   </button>
@@ -444,7 +444,7 @@ export default function NotebookPage({
                         className={`text-[10px] rounded-full px-1.5 py-0.5 ${
                           s.status === "error"
                             ? "bg-red-500/10 text-red-400"
-                            : "bg-amber/10 text-amber"
+                            : "bg-accent/10 text-accent"
                         }`}
                       >
                         {s.status === "processing" ? "processing…" : s.status}
@@ -478,7 +478,7 @@ export default function NotebookPage({
                   className={`animate-fade-up ${m.role === "user" ? "flex justify-end" : "flex gap-3"}`}
                 >
                   {m.role === "assistant" && (
-                    <span className="grid place-items-center w-8 h-8 rounded-lg bg-surface border border-edge text-amber shrink-0 mt-0.5">
+                    <span className="grid place-items-center w-8 h-8 rounded-lg bg-surface border border-edge text-accent shrink-0 mt-0.5">
                       <Logo className="w-4 h-4" />
                     </span>
                   )}
@@ -506,9 +506,9 @@ export default function NotebookPage({
                               <span
                                 key={c.n}
                                 title={c.snippet}
-                                className="inline-flex items-center gap-1 text-[10px] bg-amber/10 border border-amber/25 rounded-full pl-1.5 pr-2 py-0.5 text-amber-bright cursor-help hover:bg-amber/15 transition"
+                                className="inline-flex items-center gap-1 text-[10px] bg-accent/10 border border-accent/25 rounded-full pl-1.5 pr-2 py-0.5 text-accent-bright cursor-help hover:bg-accent/15 transition"
                               >
-                                <span className="grid place-items-center w-3.5 h-3.5 rounded-full bg-amber/20 text-[8px] font-semibold">
+                                <span className="grid place-items-center w-3.5 h-3.5 rounded-full bg-accent/20 text-[8px] font-semibold">
                                   {c.n}
                                 </span>
                                 {c.sourceTitle.slice(0, 40)}
@@ -519,7 +519,7 @@ export default function NotebookPage({
                         {m.content && !busy && (
                           <button
                             onClick={() => saveNote(m)}
-                            className="not-prose mt-2.5 text-[11px] text-faint hover:text-amber transition"
+                            className="not-prose mt-2.5 text-[11px] text-faint hover:text-accent transition"
                           >
                             ＋ Save to notes
                           </button>
@@ -533,7 +533,7 @@ export default function NotebookPage({
               ))}
               {messages.length === 0 && (
                 <div className="text-center pt-16">
-                  <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-amber mx-auto mb-4">
+                  <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-accent mx-auto mb-4">
                     <Logo className="w-7 h-7" />
                   </span>
                   <p className="text-muted text-sm">
@@ -557,12 +557,12 @@ export default function NotebookPage({
                   sources.length ? "Ask your sources…" : "Add a source first…"
                 }
                 disabled={busy}
-                className="flex-1 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm outline-none focus:border-amber/60 focus:ring-2 focus:ring-amber/15 disabled:opacity-50 transition"
+                className="flex-1 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 disabled:opacity-50 transition"
               />
               <button
                 onClick={send}
                 disabled={busy || !input.trim()}
-                className="bg-amber text-canvas rounded-xl px-5 text-sm font-semibold disabled:opacity-40 hover:bg-amber-bright transition active:scale-[0.97]"
+                className="bg-accent text-canvas rounded-xl px-5 text-sm font-semibold disabled:opacity-40 hover:bg-accent-bright transition active:scale-[0.97]"
               >
                 {busy ? "…" : "Send"}
               </button>
