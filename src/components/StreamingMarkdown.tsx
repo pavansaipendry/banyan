@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
+
+// Answers can contain links to arbitrary external pages — open them in a new
+// tab and sever the opener so they never navigate away from the workspace.
+export const MD_COMPONENTS: Components = {
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+};
 
 // Smooth, Claude-style streaming: the displayed text catches up to the
 // received buffer at a steady per-frame rate (instead of jumping in bursty
@@ -52,7 +62,7 @@ export default function StreamingMarkdown({
 
   return (
     <>
-      <ReactMarkdown>{text}</ReactMarkdown>
+      <ReactMarkdown components={MD_COMPONENTS}>{text}</ReactMarkdown>
       {caretVisible && <span className="stream-caret" aria-hidden />}
     </>
   );

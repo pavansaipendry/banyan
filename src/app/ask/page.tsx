@@ -29,10 +29,19 @@ export default function AskEverythingPage() {
   const [busy, setBusy] = useState(false);
   const [model, setModel] = useState<ModelId>("claude-opus-4-8");
   const bottomRef = useRef<HTMLDivElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     setModel(getModel());
   }, []);
+
+  // Auto-grow the chat textarea up to a cap as the question gets longer.
+  useEffect(() => {
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -190,7 +199,7 @@ export default function AskEverythingPage() {
       </div>
 
       <div className="border-t border-edge p-4 shrink-0 glass">
-        <div className="flex gap-2 max-w-3xl mx-auto">
+        <div className="flex gap-2 max-w-3xl mx-auto items-end">
           <ModelSelector
             value={model}
             onChange={(m) => {
@@ -198,18 +207,25 @@ export default function AskEverythingPage() {
               setStoredModel(m);
             }}
           />
-          <input
+          <textarea
+            ref={taRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && send()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send();
+              }
+            }}
+            rows={1}
             placeholder="Ask across all notebooks…"
             disabled={busy}
-            className="flex-1 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm outline-none focus:border-accent/40 focus:ring-2 focus:ring-accent/10 disabled:opacity-50 transition"
+            className="flex-1 resize-none max-h-40 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm leading-relaxed outline-none focus:border-accent/40 focus:ring-2 focus:ring-accent/10 disabled:opacity-50 transition"
           />
           <button
             onClick={send}
             disabled={busy || !input.trim()}
-            className="bg-accent text-canvas rounded-xl px-5 text-sm font-semibold disabled:opacity-40 hover:bg-accent-bright transition active:scale-[0.97]"
+            className="shrink-0 bg-accent text-canvas rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-40 hover:bg-accent-bright transition active:scale-[0.97]"
           >
             {busy ? "…" : "Send"}
           </button>

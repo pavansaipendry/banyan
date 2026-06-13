@@ -5,7 +5,7 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import Logo from "@/components/Logo";
 import AudioOverview, { type Overview } from "@/components/AudioOverview";
-import StreamingMarkdown from "@/components/StreamingMarkdown";
+import StreamingMarkdown, { MD_COMPONENTS } from "@/components/StreamingMarkdown";
 import ModelSelector from "@/components/ModelSelector";
 import { getModel, setStoredModel } from "@/lib/clientModel";
 import type { ModelId } from "@/lib/pricing";
@@ -97,12 +97,47 @@ export default function NotebookPage({
   const [audio, setAudio] = useState<Overview[]>([]);
   const [audioOpen, setAudioOpen] = useState(false);
   const [model, setModel] = useState<ModelId>("claude-opus-4-8");
+  const [mobilePanel, setMobilePanel] = useState<"sources" | "notes" | null>(null);
 
   useEffect(() => {
     setModel(getModel());
   }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-grow the chat textarea up to a cap as the question gets longer.
+  useEffect(() => {
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
+
+  // Esc closes the studio modal or any open mobile drawer.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (studioOpen) setStudioOpen(false);
+      else if (mobilePanel) setMobilePanel(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [studioOpen, mobilePanel]);
+
+  // Clicking a citation opens the sources rail (on mobile) and flashes the row.
+  function revealSource(sourceId: string) {
+    setMobilePanel("sources");
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`source-${sourceId}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("source-flash");
+      void el.offsetWidth; // restart the animation if it's already applied
+      el.classList.add("source-flash");
+      window.setTimeout(() => el.classList.remove("source-flash"), 1900);
+    });
+  }
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/notebooks/${id}`);
@@ -322,41 +357,81 @@ export default function NotebookPage({
           Notebooks
         </Link>
         <span className="text-edge2">/</span>
-        <h1 className="font-medium truncate text-ink">{title || "…"}</h1>
-        <div className="ml-auto flex gap-2">
+        <h1 className="font-medium truncate text-ink min-w-0">{title || "…"}</h1>
+        <div className="ml-auto flex gap-2 items-center overflow-x-auto">
+          {/* mobile panel toggles — rails become drawers below lg */}
+          <button
+            onClick={() => setMobilePanel(mobilePanel === "sources" ? null : "sources")}
+            aria-label="Toggle sources panel"
+            aria-expanded={mobilePanel === "sources"}
+            className="lg:hidden shrink-0 inline-flex items-center gap-1.5 text-xs border border-edge bg-surface/60 hover:bg-surface2 rounded-lg px-3 py-1.5 transition"
+          >
+            <IconFile className="w-3.5 h-3.5" /> {sources.length}
+          </button>
+          <button
+            onClick={() => setMobilePanel(mobilePanel === "notes" ? null : "notes")}
+            aria-label="Toggle notes panel"
+            aria-expanded={mobilePanel === "notes"}
+            className="lg:hidden shrink-0 inline-flex items-center gap-1.5 text-xs border border-edge bg-surface/60 hover:bg-surface2 rounded-lg px-3 py-1.5 transition"
+          >
+            <IconClipboard className="w-3.5 h-3.5" /> {notes.length}
+          </button>
           <button
             onClick={() => setAudioOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
+            className="shrink-0 inline-flex items-center gap-1.5 text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
           >
-            <IconHeadphones className="w-3.5 h-3.5" /> Audio{audio.length ? ` · ${audio.length}` : ""}
+            <IconHeadphones className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Audio</span>{audio.length ? ` · ${audio.length}` : ""}
           </button>
           <button
             onClick={() => setStudioOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
+            className="shrink-0 inline-flex items-center gap-1.5 text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
           >
-            <IconSparkle className="w-3.5 h-3.5" /> Studio{studio.length ? ` · ${studio.length}` : ""}
+            <IconSparkle className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Studio</span>{studio.length ? ` · ${studio.length}` : ""}
           </button>
           <a
             href={`/api/notebooks/${id}/export?format=markdown`}
-            className="inline-flex items-center gap-1.5 text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
+            className="shrink-0 inline-flex items-center gap-1.5 text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
           >
-            <IconDownload className="w-3.5 h-3.5" /> Markdown
+            <IconDownload className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Markdown</span>
           </a>
           <a
             href={`/api/notebooks/${id}/export?format=json`}
-            className="inline-flex items-center gap-1.5 text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
+            className="shrink-0 inline-flex items-center gap-1.5 text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
           >
-            <IconDownload className="w-3.5 h-3.5" /> JSON
+            <IconDownload className="w-3.5 h-3.5" /> <span className="hidden sm:inline">JSON</span>
           </a>
         </div>
       </header>
 
-      <div className="flex flex-1 min-h-0">
+      <div className="flex flex-1 min-h-0 relative">
+        {/* dims the workspace behind an open drawer (mobile only) */}
+        {mobilePanel && (
+          <div
+            className="lg:hidden absolute inset-0 z-30 bg-black/50 animate-fade-in"
+            onClick={() => setMobilePanel(null)}
+            aria-hidden
+          />
+        )}
         {/* Sources panel */}
-        <aside className="w-72 border-r border-edge flex flex-col shrink-0 bg-bark/40">
+        <aside
+          className={`w-72 border-r border-edge flex flex-col shrink-0 bg-bark/40
+            max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-80 max-lg:bg-bark max-lg:shadow-2xl max-lg:shadow-black/60 max-lg:transition-transform max-lg:duration-300
+            ${mobilePanel === "sources" ? "max-lg:translate-x-0" : "max-lg:-translate-x-full max-lg:pointer-events-none"}`}
+        >
           <div className="p-4 border-b border-edge">
-            <div className="text-xs uppercase tracking-wider text-faint mb-3 font-medium">
-              Sources · {sources.length}
+            <div className="flex items-center mb-3">
+              <div className="text-xs uppercase tracking-wider text-faint font-medium">
+                Sources · {sources.length}
+              </div>
+              <button
+                onClick={() => setMobilePanel(null)}
+                aria-label="Close sources panel"
+                className="lg:hidden ml-auto text-faint hover:text-ink text-sm transition"
+              >
+                ✕
+              </button>
             </div>
             <div className="flex gap-2">
               {(["File", "URL", "Text"] as const).map((label) => (
@@ -514,6 +589,7 @@ export default function NotebookPage({
             {sources.map((s) => (
               <div
                 key={s.id}
+                id={`source-${s.id}`}
                 className="group flex items-start gap-2.5 rounded-xl px-2.5 py-2 hover:bg-surface transition animate-fade-in"
               >
                 <span className="grid place-items-center w-8 h-8 rounded-lg bg-surface border border-edge text-muted shrink-0">
@@ -541,7 +617,8 @@ export default function NotebookPage({
                 </div>
                 <button
                   onClick={() => deleteSource(s.id)}
-                  className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs transition"
+                  aria-label={`Delete source: ${s.title}`}
+                  className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-xs transition"
                 >
                   ✕
                 </button>
@@ -585,16 +662,19 @@ export default function NotebookPage({
                         {m.citations && m.citations.length > 0 && (
                           <div className="not-prose mt-3 flex flex-wrap gap-1.5">
                             {m.citations.map((c) => (
-                              <span
+                              <button
                                 key={c.n}
+                                type="button"
+                                onClick={() => revealSource(c.sourceId)}
                                 title={c.snippet}
-                                className="inline-flex items-center gap-1 text-[10px] bg-accent/10 border border-accent/25 rounded-full pl-1.5 pr-2 py-0.5 text-accent-bright cursor-help hover:bg-accent/15 transition"
+                                aria-label={`Show source: ${c.sourceTitle}`}
+                                className="inline-flex items-center gap-1 text-[10px] bg-accent/10 border border-accent/25 rounded-full pl-1.5 pr-2 py-0.5 text-accent-bright cursor-pointer hover:bg-accent/15 hover:border-accent/40 transition"
                               >
                                 <span className="grid place-items-center w-3.5 h-3.5 rounded-full bg-accent/20 text-[8px] font-semibold">
                                   {c.n}
                                 </span>
                                 {c.sourceTitle.slice(0, 40)}
-                              </span>
+                              </button>
                             ))}
                           </div>
                         )}
@@ -632,7 +712,7 @@ export default function NotebookPage({
             </div>
           </div>
           <div className="border-t border-edge p-4 shrink-0 glass">
-            <div className="flex gap-2 max-w-3xl mx-auto">
+            <div className="flex gap-2 max-w-3xl mx-auto items-end">
               <ModelSelector
                 value={model}
                 onChange={(m) => {
@@ -640,31 +720,54 @@ export default function NotebookPage({
                   setStoredModel(m);
                 }}
               />
-              <input
+              <textarea
+                ref={taRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && send()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                rows={1}
                 placeholder={
                   sources.length ? "Ask your sources…" : "Add a source first…"
                 }
                 disabled={busy}
-                className="flex-1 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 disabled:opacity-50 transition"
+                className="flex-1 resize-none max-h-40 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm leading-relaxed outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 disabled:opacity-50 transition"
               />
               <button
                 onClick={send}
                 disabled={busy || !input.trim()}
-                className="bg-accent text-canvas rounded-xl px-5 text-sm font-semibold disabled:opacity-40 hover:bg-accent-bright transition active:scale-[0.97]"
+                className="shrink-0 bg-accent text-canvas rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-40 hover:bg-accent-bright transition active:scale-[0.97]"
               >
                 {busy ? "…" : "Send"}
               </button>
             </div>
+            <p className="max-w-3xl mx-auto mt-1.5 text-[10px] text-faint hidden sm:block">
+              Enter to send · Shift+Enter for a new line
+            </p>
           </div>
         </section>
 
         {/* Notes panel */}
-        <aside className="w-72 border-l border-edge flex flex-col shrink-0 bg-bark/40">
-          <div className="p-4 border-b border-edge text-xs uppercase tracking-wider text-faint font-medium">
-            Notes · {notes.length}
+        <aside
+          className={`w-72 border-l border-edge flex flex-col shrink-0 bg-bark/40
+            max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:w-80 max-lg:bg-bark max-lg:shadow-2xl max-lg:shadow-black/60 max-lg:transition-transform max-lg:duration-300
+            ${mobilePanel === "notes" ? "max-lg:translate-x-0" : "max-lg:translate-x-full max-lg:pointer-events-none"}`}
+        >
+          <div className="p-4 border-b border-edge flex items-center">
+            <div className="text-xs uppercase tracking-wider text-faint font-medium">
+              Notes · {notes.length}
+            </div>
+            <button
+              onClick={() => setMobilePanel(null)}
+              aria-label="Close notes panel"
+              className="lg:hidden ml-auto text-faint hover:text-ink text-sm transition"
+            >
+              ✕
+            </button>
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-2">
             {notes.map((n) => (
@@ -676,7 +779,8 @@ export default function NotebookPage({
                   <div className="text-xs font-medium leading-snug text-ink">{n.title}</div>
                   <button
                     onClick={() => deleteNote(n.id)}
-                    className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs shrink-0 transition"
+                    aria-label={`Delete note: ${n.title}`}
+                    className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-xs shrink-0 transition"
                   >
                     ✕
                   </button>
@@ -713,17 +817,18 @@ export default function NotebookPage({
           onClick={() => setStudioOpen(false)}
         >
           <div
-            className="bg-bark border border-edge2 rounded-2xl w-full max-w-4xl h-[80vh] flex overflow-hidden animate-pop shadow-2xl shadow-black/60"
+            className="bg-bark border border-edge2 rounded-2xl w-full max-w-4xl h-[80vh] flex flex-col sm:flex-row overflow-hidden animate-pop shadow-2xl shadow-black/60"
             onClick={(e) => e.stopPropagation()}
           >
             {/* left rail: generators + saved outputs */}
-            <div className="w-64 border-r border-edge flex flex-col shrink-0 bg-canvas/50">
+            <div className="sm:w-64 w-full border-b sm:border-b-0 sm:border-r border-edge flex flex-col shrink-0 bg-canvas/50 max-sm:max-h-[45%]">
               <div className="px-4 py-3 border-b border-edge flex items-center gap-2">
                 <IconSparkle className="w-4 h-4 text-accent" />
                 <span className="font-medium text-ink text-sm">Studio</span>
                 <button
                   onClick={() => setStudioOpen(false)}
-                  className="ml-auto text-faint hover:text-ink text-sm transition md:hidden"
+                  aria-label="Close studio"
+                  className="ml-auto text-faint hover:text-ink text-sm transition sm:hidden"
                 >
                   ✕
                 </button>
@@ -775,7 +880,8 @@ export default function NotebookPage({
                         e.stopPropagation();
                         deleteStudio(o.id);
                       }}
-                      className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs transition"
+                      aria-label={`Delete ${o.title}`}
+                      className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-xs transition"
                     >
                       ✕
                     </button>
@@ -815,6 +921,7 @@ export default function NotebookPage({
                 )}
                 <button
                   onClick={() => setStudioOpen(false)}
+                  aria-label="Close studio"
                   className="text-faint hover:text-ink text-sm transition"
                 >
                   ✕
@@ -830,7 +937,7 @@ export default function NotebookPage({
                   </div>
                 ) : studioView ? (
                   <div className="prose prose-invert prose-banyan prose-sm max-w-none">
-                    <ReactMarkdown>{studioView.content}</ReactMarkdown>
+                    <ReactMarkdown components={MD_COMPONENTS}>{studioView.content}</ReactMarkdown>
                   </div>
                 ) : (
                   <div className="text-center pt-20">

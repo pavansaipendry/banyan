@@ -88,6 +88,18 @@ export default function AudioOverview({
     if (supported) window.speechSynthesis.cancel();
   }, [supported]);
 
+  // Esc closes the modal (and stops any playback).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        stop();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stop, onClose]);
+
   function play(ov: Overview, from = 0) {
     if (!supported) return;
     setCurrent(ov);
@@ -179,11 +191,11 @@ export default function AudioOverview({
       }}
     >
       <div
-        className="bg-bark border border-edge2 rounded-2xl w-full max-w-4xl h-[82vh] flex overflow-hidden animate-pop shadow-2xl shadow-black/60"
+        className="bg-bark border border-edge2 rounded-2xl w-full max-w-4xl h-[82vh] flex flex-col sm:flex-row overflow-hidden animate-pop shadow-2xl shadow-black/60"
         onClick={(e) => e.stopPropagation()}
       >
         {/* left rail */}
-        <div className="w-64 border-r border-edge flex flex-col shrink-0 bg-canvas/50">
+        <div className="sm:w-64 w-full border-b sm:border-b-0 sm:border-r border-edge flex flex-col shrink-0 bg-canvas/50 max-sm:max-h-[45%]">
           <div className="px-4 py-3 border-b border-edge flex items-center gap-2">
             <IconHeadphones className="w-4 h-4 text-accent" />
             <span className="font-medium text-ink text-sm">Audio Overview</span>
@@ -254,7 +266,8 @@ export default function AudioOverview({
                     e.stopPropagation();
                     remove(o.id);
                   }}
-                  className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs transition"
+                  aria-label={`Delete episode: ${o.title}`}
+                  className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-xs transition"
                 >
                   ✕
                 </button>
@@ -279,6 +292,7 @@ export default function AudioOverview({
                 stop();
                 onClose();
               }}
+              aria-label="Close audio overview"
               className="ml-auto text-faint hover:text-ink text-sm transition"
             >
               ✕
