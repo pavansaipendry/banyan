@@ -77,13 +77,18 @@ async function answer(question: string, chunks: { text: string }[]): Promise<str
 }
 
 export async function GET(req: NextRequest) {
-  const n = Math.min(Number(req.nextUrl.searchParams.get("n") ?? 12), 30);
-  // pull a batch, keep only the HARD multi-hop questions
+  const sp = req.nextUrl.searchParams;
+  const n = Math.min(Number(sp.get("n") ?? 20), 50);
+  const offset = Number(sp.get("offset") ?? 0);
+  const hardOnly = sp.get("hard") === "1";
+  // standard HotpotQA dev (distractor) sample; ?hard=1 restricts to hard level
   const res = await fetch(
-    "https://datasets-server.huggingface.co/rows?dataset=hotpotqa%2Fhotpot_qa&config=distractor&split=validation&offset=0&length=100"
+    `https://datasets-server.huggingface.co/rows?dataset=hotpotqa%2Fhotpot_qa&config=distractor&split=validation&offset=${offset}&length=${n}`
   );
   const data = (await res.json()) as { rows: { row: HotpotRow }[] };
-  const rows = data.rows.map((r) => r.row).filter((r) => r.level === "hard").slice(0, n);
+  let rows = data.rows.map((r) => r.row);
+  if (hardOnly) rows = rows.filter((r) => r.level === "hard");
+  rows = rows.slice(0, n);
   if (rows.length === 0) return NextResponse.json({ error: "no rows fetched" }, { status: 502 });
 
   const tally = {
@@ -158,6 +163,7 @@ export async function GET(req: NextRequest) {
     genModel: GEN_MODEL,
     vectorOnly: fmt(tally.vectorOnly),
     fullPipeline: fmt(tally.full),
+    raw: { n: N, vectorOnly: tally.vectorOnly, full: tally.full, diagnosis }, // for batch aggregation
     errorAnalysis: {
       exact: diagnosis.exact,
       verbose_right: diagnosis.verbose_right,
