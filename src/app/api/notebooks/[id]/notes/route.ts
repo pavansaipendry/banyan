@@ -11,6 +11,13 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (!content?.trim()) {
     return NextResponse.json({ error: "content required" }, { status: 400 });
   }
+  // Dedupe: don't save the same answer to the same notebook twice.
+  const existing = db
+    .prepare(`SELECT id FROM notes WHERE notebook_id = ? AND content = ?`)
+    .get(notebookId, content) as { id: string } | undefined;
+  if (existing) {
+    return NextResponse.json({ id: existing.id, duplicate: true });
+  }
   const id = newId();
   db.prepare(
     `INSERT INTO notes (id, notebook_id, title, content) VALUES (?, ?, ?, ?)`

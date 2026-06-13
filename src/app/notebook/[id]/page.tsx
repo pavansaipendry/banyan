@@ -5,6 +5,7 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import Logo from "@/components/Logo";
 import AudioOverview, { type Overview } from "@/components/AudioOverview";
+import StreamingMarkdown from "@/components/StreamingMarkdown";
 import {
   IconSparkle, IconHeadphones, IconSearch, IconDownload,
   IconFile, IconLink, IconText, IconBook, IconHelp, IconClock, IconClipboard,
@@ -550,7 +551,10 @@ export default function NotebookPage({
         <section className="flex-1 flex flex-col min-w-0">
           <div className="flex-1 overflow-y-auto px-6 py-5">
             <div className="max-w-3xl mx-auto space-y-5">
-              {messages.map((m) => (
+              {messages.map((m, i) => {
+                const streaming = busy && i === messages.length - 1;
+                const saved = notes.some((n) => n.content === m.content);
+                return (
                 <div
                   key={m.id}
                   className={`animate-fade-up ${m.role === "user" ? "flex justify-end" : "flex gap-3"}`}
@@ -569,15 +573,7 @@ export default function NotebookPage({
                   >
                     {m.role === "assistant" ? (
                       <div className="text-sm leading-relaxed prose prose-invert prose-banyan prose-sm max-w-none">
-                        {m.content ? (
-                          <ReactMarkdown>{m.content}</ReactMarkdown>
-                        ) : (
-                          <div className="flex gap-1.5 py-2">
-                            <span className="typing-dot" />
-                            <span className="typing-dot" />
-                            <span className="typing-dot" />
-                          </div>
-                        )}
+                        <StreamingMarkdown content={m.content} streaming={streaming} />
                         {m.citations && m.citations.length > 0 && (
                           <div className="not-prose mt-3 flex flex-wrap gap-1.5">
                             {m.citations.map((c) => (
@@ -597,9 +593,10 @@ export default function NotebookPage({
                         {m.content && !busy && (
                           <button
                             onClick={() => saveNote(m)}
-                            className="not-prose mt-2.5 text-[11px] text-faint hover:text-accent transition"
+                            disabled={saved}
+                            className="not-prose mt-2.5 text-[11px] text-faint hover:text-accent disabled:text-faint/60 disabled:cursor-default transition"
                           >
-                            ＋ Save to notes
+                            {saved ? "✓ Saved to notes" : "＋ Save to notes"}
                           </button>
                         )}
                       </div>
@@ -608,7 +605,8 @@ export default function NotebookPage({
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
               {messages.length === 0 && (
                 <div className="text-center pt-16">
                   <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-accent mx-auto mb-4">

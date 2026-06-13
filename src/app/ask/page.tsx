@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
 import Logo from "@/components/Logo";
+import StreamingMarkdown from "@/components/StreamingMarkdown";
 
 interface Citation {
   n: number;
@@ -114,7 +114,9 @@ export default function AskEverythingPage() {
 
       <div className="flex-1 overflow-y-auto px-6 py-5">
         <div className="max-w-3xl mx-auto space-y-5">
-          {messages.map((m) => (
+          {messages.map((m, i) => {
+            const streaming = busy && i === messages.length - 1;
+            return (
             <div
               key={m.id}
               className={`animate-fade-up ${m.role === "user" ? "flex justify-end" : "flex gap-3"}`}
@@ -133,15 +135,7 @@ export default function AskEverythingPage() {
               >
                 {m.role === "assistant" ? (
                   <div className="text-sm leading-relaxed prose prose-invert prose-banyan prose-sm max-w-none">
-                    {m.content ? (
-                      <ReactMarkdown>{m.content}</ReactMarkdown>
-                    ) : (
-                      <div className="flex gap-1.5 py-2">
-                        <span className="typing-dot" />
-                        <span className="typing-dot" />
-                        <span className="typing-dot" />
-                      </div>
-                    )}
+                    <StreamingMarkdown content={m.content} streaming={streaming} />
                     {m.citations && m.citations.length > 0 && (
                       <div className="not-prose mt-3 flex flex-wrap gap-1.5">
                         {m.citations.map((c) => (
@@ -168,7 +162,8 @@ export default function AskEverythingPage() {
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
           {messages.length === 0 && (
             <div className="text-center pt-16">
               <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-accent mx-auto mb-4">
