@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import { IconKey } from "@/components/Icons";
 // monochrome theme: accent/accent2 tokens resolve to white/neutral
 
 interface Notebook {
@@ -256,8 +257,8 @@ export default function Home() {
                   key={k.id}
                   className="flex items-center gap-3 rounded-xl bg-surface border border-edge px-3.5 py-2.5 text-xs hover:border-edge2 transition"
                 >
-                  <span className="grid place-items-center w-7 h-7 rounded-lg bg-bark border border-edge text-accent">
-                    🔑
+                  <span className="grid place-items-center w-7 h-7 rounded-lg bg-bark border border-edge text-muted">
+                    <IconKey className="w-3.5 h-3.5" />
                   </span>
                   <span className="font-medium text-ink">{k.name}</span>
                   <code className="text-faint font-mono">{k.prefix}…</code>

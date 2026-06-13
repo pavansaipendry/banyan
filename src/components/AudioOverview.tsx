@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IconHeadphones, IconPlay, IconPause, IconStop } from "@/components/Icons";
 
 interface Turn { speaker: string; text: string }
 export interface Overview {
@@ -170,20 +171,20 @@ export default function AudioOverview({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/75 backdrop-blur-sm animate-fade-in"
       onClick={() => {
         stop();
         onClose();
       }}
     >
       <div
-        className="glass border border-edge2 rounded-2xl w-full max-w-4xl h-[82vh] flex overflow-hidden animate-pop shadow-2xl shadow-black/50"
+        className="bg-bark border border-edge2 rounded-2xl w-full max-w-4xl h-[82vh] flex overflow-hidden animate-pop shadow-2xl shadow-black/60"
         onClick={(e) => e.stopPropagation()}
       >
         {/* left rail */}
-        <div className="w-64 border-r border-edge flex flex-col shrink-0 bg-bark/40">
+        <div className="w-64 border-r border-edge flex flex-col shrink-0 bg-canvas/50">
           <div className="px-4 py-3 border-b border-edge flex items-center gap-2">
-            <span className="text-accent">🎧</span>
+            <IconHeadphones className="w-4 h-4 text-accent" />
             <span className="font-medium text-ink text-sm">Audio Overview</span>
           </div>
           <div className="p-3 space-y-3 border-b border-edge">
@@ -363,24 +364,25 @@ export default function AudioOverview({
                     <button
                       onClick={() => play(current, 0)}
                       disabled={!supported}
-                      className="bg-accent text-canvas rounded-lg px-4 py-1.5 text-xs font-semibold disabled:opacity-40 hover:bg-accent-bright transition"
+                      className="inline-flex items-center gap-1.5 bg-accent text-canvas rounded-lg px-4 py-1.5 text-xs font-semibold disabled:opacity-40 hover:bg-accent-bright transition"
                     >
-                      ▶ Play
+                      <IconPlay className="w-3.5 h-3.5" /> Play
                     </button>
                   ) : (
                     <button
                       onClick={togglePause}
-                      className="bg-surface2 border border-edge2 text-ink rounded-lg px-4 py-1.5 text-xs font-semibold hover:bg-surface transition"
+                      className="inline-flex items-center gap-1.5 bg-surface2 border border-edge2 text-ink rounded-lg px-4 py-1.5 text-xs font-semibold hover:bg-surface transition"
                     >
-                      {paused ? "▶ Resume" : "❚❚ Pause"}
+                      {paused ? <IconPlay className="w-3.5 h-3.5" /> : <IconPause className="w-3.5 h-3.5" />}
+                      {paused ? "Resume" : "Pause"}
                     </button>
                   )}
                   <button
                     onClick={stop}
                     disabled={!playing}
-                    className="border border-edge text-muted rounded-lg px-3 py-1.5 text-xs disabled:opacity-40 hover:text-ink transition"
+                    className="inline-flex items-center gap-1.5 border border-edge text-muted rounded-lg px-3 py-1.5 text-xs disabled:opacity-40 hover:text-ink transition"
                   >
-                    ■ Stop
+                    <IconStop className="w-3.5 h-3.5" /> Stop
                   </button>
                   <span className="text-[10px] text-faint ml-auto">
                     {current.turns.length} lines
@@ -415,7 +417,7 @@ export default function AudioOverview({
           ) : (
             <div className="flex-1 grid place-items-center">
               <div className="text-center">
-                <div className="text-3xl mb-3">🎧</div>
+                <IconHeadphones className="w-9 h-9 text-accent mx-auto mb-3" />
                 <p className="text-muted text-sm">
                   Generate a two-host audio overview of this notebook.
                 </p>

@@ -1,10 +1,26 @@
 "use client";
 
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import Logo from "@/components/Logo";
 import AudioOverview, { type Overview } from "@/components/AudioOverview";
+import {
+  IconSparkle, IconHeadphones, IconSearch, IconDownload,
+  IconFile, IconLink, IconText, IconBook, IconHelp, IconClock, IconClipboard,
+} from "@/components/Icons";
+
+const SourceIcon = ({ type, className }: { type: string; className?: string }) =>
+  type === "pdf" ? <IconFile className={className} />
+  : type === "url" ? <IconLink className={className} />
+  : <IconText className={className} />;
+
+const STUDIO_ICON: Record<string, (p: { className?: string }) => ReactElement> = {
+  study_guide: IconBook,
+  faq: IconHelp,
+  timeline: IconClock,
+  briefing: IconClipboard,
+};
 
 interface Source {
   id: string;
@@ -43,9 +59,6 @@ interface StudioOutput {
   content: string;
   created_at: string;
 }
-
-const sourceIcon = (type: string) =>
-  type === "pdf" ? "📄" : type === "url" ? "🔗" : "📝";
 
 const STUDIO_MENU: { kind: string; title: string; blurb: string }[] = [
   { kind: "study_guide", title: "Study guide", blurb: "Concepts, summaries & review questions" },
@@ -304,27 +317,27 @@ export default function NotebookPage({
         <div className="ml-auto flex gap-2">
           <button
             onClick={() => setAudioOpen(true)}
-            className="text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
+            className="inline-flex items-center gap-1.5 text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
           >
-            🎧 Audio{audio.length ? ` · ${audio.length}` : ""}
+            <IconHeadphones className="w-3.5 h-3.5" /> Audio{audio.length ? ` · ${audio.length}` : ""}
           </button>
           <button
             onClick={() => setStudioOpen(true)}
-            className="text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
+            className="inline-flex items-center gap-1.5 text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
           >
-            ✦ Studio{studio.length ? ` · ${studio.length}` : ""}
+            <IconSparkle className="w-3.5 h-3.5" /> Studio{studio.length ? ` · ${studio.length}` : ""}
           </button>
           <a
             href={`/api/notebooks/${id}/export?format=markdown`}
-            className="text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
+            className="inline-flex items-center gap-1.5 text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
           >
-            ⬇ Markdown
+            <IconDownload className="w-3.5 h-3.5" /> Markdown
           </a>
           <a
             href={`/api/notebooks/${id}/export?format=json`}
-            className="text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
+            className="inline-flex items-center gap-1.5 text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
           >
-            ⬇ JSON
+            <IconDownload className="w-3.5 h-3.5" /> JSON
           </a>
         </div>
       </header>
@@ -357,9 +370,9 @@ export default function NotebookPage({
                 setAddValue("");
                 setSearchResults(null);
               }}
-              className="mt-2 w-full text-xs rounded-lg py-1.5 border border-accent2/30 bg-accent2/5 text-accent2 hover:bg-accent2/10 transition"
+              className="mt-2 w-full inline-flex items-center justify-center gap-1.5 text-xs rounded-lg py-1.5 border border-edge2 bg-surface/60 text-muted hover:text-ink hover:bg-surface2 transition"
             >
-              🔍 Discover sources
+              <IconSearch className="w-3.5 h-3.5" /> Discover sources
             </button>
             <input
               ref={fileRef}
@@ -494,8 +507,8 @@ export default function NotebookPage({
                 key={s.id}
                 className="group flex items-start gap-2.5 rounded-xl px-2.5 py-2 hover:bg-surface transition animate-fade-in"
               >
-                <span className="grid place-items-center w-8 h-8 rounded-lg bg-surface border border-edge text-sm shrink-0">
-                  {sourceIcon(s.type)}
+                <span className="grid place-items-center w-8 h-8 rounded-lg bg-surface border border-edge text-muted shrink-0">
+                  <SourceIcon type={s.type} className="w-4 h-4" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="text-xs leading-snug truncate text-ink">{s.title}</div>
@@ -683,17 +696,17 @@ export default function NotebookPage({
       {/* Studio modal */}
       {studioOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/75 backdrop-blur-sm animate-fade-in"
           onClick={() => setStudioOpen(false)}
         >
           <div
-            className="glass border border-edge2 rounded-2xl w-full max-w-4xl h-[80vh] flex overflow-hidden animate-pop shadow-2xl shadow-black/50"
+            className="bg-bark border border-edge2 rounded-2xl w-full max-w-4xl h-[80vh] flex overflow-hidden animate-pop shadow-2xl shadow-black/60"
             onClick={(e) => e.stopPropagation()}
           >
             {/* left rail: generators + saved outputs */}
-            <div className="w-64 border-r border-edge flex flex-col shrink-0 bg-bark/40">
+            <div className="w-64 border-r border-edge flex flex-col shrink-0 bg-canvas/50">
               <div className="px-4 py-3 border-b border-edge flex items-center gap-2">
-                <span className="text-accent">✦</span>
+                <IconSparkle className="w-4 h-4 text-accent" />
                 <span className="font-medium text-ink text-sm">Studio</span>
                 <button
                   onClick={() => setStudioOpen(false)}
@@ -711,8 +724,13 @@ export default function NotebookPage({
                     className="w-full text-left rounded-lg px-3 py-2 bg-surface border border-edge hover:border-accent/30 hover:bg-surface2 disabled:opacity-40 transition"
                   >
                     <div className="text-xs font-medium text-ink flex items-center gap-1.5">
-                      {studioBusy === s.kind && (
-                        <span className="inline-block w-3 h-3 rounded-full border-2 border-accent/30 border-t-accent animate-spin" />
+                      {studioBusy === s.kind ? (
+                        <span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-accent/30 border-t-accent animate-spin" />
+                      ) : (
+                        (() => {
+                          const Ic = STUDIO_ICON[s.kind];
+                          return <Ic className="w-3.5 h-3.5 text-muted" />;
+                        })()
                       )}
                       {s.title}
                     </div>
@@ -803,7 +821,7 @@ export default function NotebookPage({
                   </div>
                 ) : (
                   <div className="text-center pt-20">
-                    <div className="text-accent text-2xl mb-3">✦</div>
+                    <IconSparkle className="w-7 h-7 text-accent mx-auto mb-3" />
                     <p className="text-muted text-sm">
                       Generate a study guide, FAQ, timeline, or briefing.
                     </p>
