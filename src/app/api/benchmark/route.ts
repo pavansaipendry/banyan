@@ -90,6 +90,8 @@ export async function GET(req: NextRequest) {
     vectorOnly: { em: 0, f1: 0, contains: 0, bothGold: 0 },
     full: { em: 0, f1: 0, contains: 0, bothGold: 0 },
   };
+  // error analysis for the full pipeline: where does each point go?
+  const diagnosis = { exact: 0, verbose_right: 0, retrieval_miss: 0, reasoning_miss: 0 };
   const samples: unknown[] = [];
 
   for (const row of rows) {
@@ -114,12 +116,24 @@ export async function GET(req: NextRequest) {
         const titles = new Set(chunks.map((c) => c.sourceTitle));
         const bothGold = gold.every((t) => titles.has(t)) ? 1 : 0;
         const pred = await answer(row.question, chunks);
-        tally[key].em += em(pred, row.answer);
+        const isEm = em(pred, row.answer);
+        const hasGold = contains(pred, row.answer);
+        tally[key].em += isEm;
         tally[key].f1 += f1(pred, row.answer);
-        tally[key].contains += contains(pred, row.answer) ? 1 : 0;
+        tally[key].contains += hasGold ? 1 : 0;
         tally[key].bothGold += bothGold;
-        if (samples.length < rows.length && key === "full") {
-          samples.push({ q: row.question.slice(0, 70), gold: row.answer, pred, bothGold });
+        if (key === "full") {
+          // categorize where each point went (mutually exclusive)
+          const cat = isEm
+            ? "exact"
+            : hasGold
+              ? "verbose_right" // correct answer, just not exact-match (eval artifact)
+              : bothGold
+                ? "reasoning_miss" // had both gold paragraphs, still wrong → generation
+                : "retrieval_miss"; // missing a gold paragraph → retrieval
+          diagnosis[cat] += 1;
+          if (samples.length < rows.length)
+            samples.push({ q: row.question.slice(0, 64), gold: row.answer, pred: pred.slice(0, 80), cat });
         }
       }
     } finally {
@@ -144,6 +158,13 @@ export async function GET(req: NextRequest) {
     genModel: GEN_MODEL,
     vectorOnly: fmt(tally.vectorOnly),
     fullPipeline: fmt(tally.full),
-    samples: samples.slice(0, 8),
+    errorAnalysis: {
+      exact: diagnosis.exact,
+      verbose_right: diagnosis.verbose_right,
+      retrieval_miss: diagnosis.retrieval_miss,
+      reasoning_miss: diagnosis.reasoning_miss,
+      note: "verbose_right = correct but EM penalised (fix eval); retrieval_miss = fix retrieval; reasoning_miss = fix model/prompt",
+    },
+    samples: samples.slice(0, 12),
   });
 }
