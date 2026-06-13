@@ -1,27 +1,146 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ── Banyan design tokens — organic & warm ───────────────────────────── */
+@theme {
+  --color-canvas: #0b110d;       /* deepest background */
+  --color-bark: #0f1712;         /* raised background */
+  --color-surface: #131e17;      /* panels / cards */
+  --color-surface2: #18261d;     /* hover / inset */
+  --color-edge: #233029;         /* subtle borders */
+  --color-edge2: #32453a;        /* stronger borders */
+  --color-ink: #f1efe7;          /* primary text (warm off-white) */
+  --color-muted: #9aa89b;        /* secondary text */
+  --color-faint: #66726a;        /* tertiary text */
+  --color-amber: #e3a85c;        /* primary accent */
+  --color-amber-bright: #f2c684; /* accent highlight */
+  --color-amber-deep: #b07f33;   /* accent pressed */
+  --color-leaf: #5cb887;         /* nature / success accent */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100%;
+  color: var(--color-ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background:
+    radial-gradient(1100px 560px at 50% -12%, rgba(227, 168, 92, 0.08), transparent 60%),
+    radial-gradient(900px 520px at 100% 0%, rgba(92, 184, 135, 0.05), transparent 55%),
+    var(--color-canvas);
+  background-attachment: fixed;
+}
+
+/* selection + scrollbars */
+::selection {
+  background: rgba(227, 168, 92, 0.28);
+  color: #fff;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a3a30;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4d40;
+  background-clip: padding-box;
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.96) translateY(6px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+@keyframes typing {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(227, 168, 92, 0); }
+  50% { box-shadow: 0 0 22px 0 rgba(227, 168, 92, 0.18); }
+}
+
+.animate-fade-up { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-in { animation: fade-in 0.35s ease both; }
+.animate-pop { animation: pop-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* streaming indicator */
+.typing-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-amber);
+  animation: typing 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+/* shimmer skeleton */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(241, 239, 231, 0.06), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+/* glass surfaces */
+.glass {
+  background: color-mix(in srgb, var(--color-bark) 72%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ── Prose (chat answers) ────────────────────────────────────────────── */
+.prose-banyan {
+  --tw-prose-body: var(--color-ink);
+  --tw-prose-headings: #fff;
+  --tw-prose-bold: #fff;
+  --tw-prose-links: var(--color-amber-bright);
+  --tw-prose-bullets: var(--color-edge2);
+  --tw-prose-hr: var(--color-edge);
+  --tw-prose-quotes: var(--color-muted);
+  --tw-prose-quote-borders: var(--color-amber-deep);
+  --tw-prose-code: var(--color-amber-bright);
+  --tw-prose-pre-bg: #0a0f0c;
+  --tw-prose-pre-code: #d8e0d8;
 }

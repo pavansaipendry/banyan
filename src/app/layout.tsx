@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Banyan",
+  title: "Banyan — source-grounded research",
   description:
     "Banyan — a source-grounded research assistant. Answers from your documents only, with citations.",
 };

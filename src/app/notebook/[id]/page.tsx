@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import Logo from "@/components/Logo";
 
 interface Source {
   id: string;
@@ -34,6 +35,9 @@ interface SearchResult {
   url: string;
   snippet: string;
 }
+
+const sourceIcon = (type: string) =>
+  type === "pdf" ? "📄" : type === "url" ? "🔗" : "📝";
 
 export default function NotebookPage({
   params,
@@ -231,22 +235,29 @@ export default function NotebookPage({
   }
 
   return (
-    <main className="h-screen bg-neutral-950 text-neutral-100 flex flex-col">
-      <header className="border-b border-neutral-800 px-5 py-3 flex items-center gap-4 shrink-0">
-        <Link href="/" className="text-neutral-400 hover:text-neutral-100 text-sm">
-          ← Notebooks
+    <main className="h-screen flex flex-col">
+      <header className="glass border-b border-edge px-5 py-3 flex items-center gap-4 shrink-0 z-10">
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-muted hover:text-ink text-sm transition"
+        >
+          <span className="text-amber">
+            <Logo className="w-5 h-5" />
+          </span>
+          Notebooks
         </Link>
-        <h1 className="font-medium truncate">{title || "…"}</h1>
+        <span className="text-edge2">/</span>
+        <h1 className="font-medium truncate text-ink">{title || "…"}</h1>
         <div className="ml-auto flex gap-2">
           <a
             href={`/api/notebooks/${id}/export?format=markdown`}
-            className="text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md px-3 py-1.5"
+            className="text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
           >
             ⬇ Markdown
           </a>
           <a
             href={`/api/notebooks/${id}/export?format=json`}
-            className="text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md px-3 py-1.5"
+            className="text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
           >
             ⬇ JSON
           </a>
@@ -255,30 +266,25 @@ export default function NotebookPage({
 
       <div className="flex flex-1 min-h-0">
         {/* Sources panel */}
-        <aside className="w-72 border-r border-neutral-800 flex flex-col shrink-0">
-          <div className="p-4 border-b border-neutral-800">
-            <div className="text-xs uppercase tracking-wide text-neutral-500 mb-3">
-              Sources ({sources.length})
+        <aside className="w-72 border-r border-edge flex flex-col shrink-0 bg-bark/40">
+          <div className="p-4 border-b border-edge">
+            <div className="text-xs uppercase tracking-wider text-faint mb-3 font-medium">
+              Sources · {sources.length}
             </div>
             <div className="flex gap-2">
-              <button
-                onClick={() => fileRef.current?.click()}
-                className="flex-1 text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md py-1.5"
-              >
-                File
-              </button>
-              <button
-                onClick={() => setAdding("url")}
-                className="flex-1 text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md py-1.5"
-              >
-                URL
-              </button>
-              <button
-                onClick={() => setAdding("text")}
-                className="flex-1 text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md py-1.5"
-              >
-                Text
-              </button>
+              {(["File", "URL", "Text"] as const).map((label) => (
+                <button
+                  key={label}
+                  onClick={() =>
+                    label === "File"
+                      ? fileRef.current?.click()
+                      : setAdding(label.toLowerCase() as "url" | "text")
+                  }
+                  className="flex-1 text-xs bg-surface border border-edge hover:border-amber/40 hover:bg-surface2 rounded-lg py-1.5 transition"
+                >
+                  {label}
+                </button>
+              ))}
             </div>
             <button
               onClick={() => {
@@ -286,7 +292,7 @@ export default function NotebookPage({
                 setAddValue("");
                 setSearchResults(null);
               }}
-              className="mt-2 w-full text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md py-1.5"
+              className="mt-2 w-full text-xs rounded-lg py-1.5 border border-leaf/30 bg-leaf/5 text-leaf hover:bg-leaf/10 transition"
             >
               🔍 Discover sources
             </button>
@@ -305,7 +311,7 @@ export default function NotebookPage({
               }}
             />
             {adding === "discover" && (
-              <div className="mt-3 space-y-2">
+              <div className="mt-3 space-y-2 animate-fade-up">
                 <div className="flex gap-2">
                   <input
                     autoFocus
@@ -313,12 +319,12 @@ export default function NotebookPage({
                     onChange={(e) => setAddValue(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && searchSources()}
                     placeholder="Search the web…"
-                    className="flex-1 min-w-0 bg-neutral-900 border border-neutral-700 rounded-md px-2 py-1.5 text-xs outline-none"
+                    className="flex-1 min-w-0 bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-leaf/50 transition"
                   />
                   <button
                     disabled={searching || !addValue.trim()}
                     onClick={searchSources}
-                    className="text-xs bg-white text-black rounded-md px-3 py-1.5 font-medium disabled:opacity-50"
+                    className="text-xs bg-leaf text-canvas rounded-lg px-3 py-1.5 font-semibold disabled:opacity-50 transition"
                   >
                     {searching ? "…" : "Search"}
                   </button>
@@ -327,7 +333,7 @@ export default function NotebookPage({
                       setAdding(null);
                       setSearchResults(null);
                     }}
-                    className="text-xs text-neutral-400"
+                    className="text-xs text-faint hover:text-ink transition"
                   >
                     ✕
                   </button>
@@ -339,21 +345,21 @@ export default function NotebookPage({
                       return (
                         <div
                           key={r.url}
-                          className="bg-neutral-900 border border-neutral-800 rounded-md p-2"
+                          className="bg-surface border border-edge rounded-lg p-2"
                         >
-                          <div className="text-xs leading-snug line-clamp-2">{r.title}</div>
-                          <div className="text-[10px] text-neutral-500 truncate mt-0.5">
+                          <div className="text-xs leading-snug line-clamp-2 text-ink">{r.title}</div>
+                          <div className="text-[10px] text-faint truncate mt-0.5">
                             {new URL(r.url).hostname}
                           </div>
                           {r.snippet && (
-                            <div className="text-[10px] text-neutral-400 line-clamp-2 mt-1">
+                            <div className="text-[10px] text-muted line-clamp-2 mt-1">
                               {r.snippet}
                             </div>
                           )}
                           <button
                             disabled={added || ingestingUrl !== null}
                             onClick={() => addSearchResult(r)}
-                            className="mt-1.5 text-[11px] text-neutral-300 bg-neutral-800 hover:bg-neutral-700 rounded px-2 py-0.5 disabled:opacity-50"
+                            className="mt-1.5 text-[11px] text-leaf bg-leaf/10 hover:bg-leaf/20 rounded px-2 py-0.5 disabled:opacity-50 transition"
                           >
                             {added
                               ? "✓ Added"
@@ -365,21 +371,21 @@ export default function NotebookPage({
                       );
                     })}
                     {searchResults.length === 0 && (
-                      <p className="text-xs text-neutral-600 px-1 py-2">No results.</p>
+                      <p className="text-xs text-faint px-1 py-2">No results.</p>
                     )}
                   </div>
                 )}
               </div>
             )}
             {adding && adding !== "discover" && (
-              <div className="mt-3 space-y-2">
+              <div className="mt-3 space-y-2 animate-fade-up">
                 {adding === "url" ? (
                   <input
                     autoFocus
                     value={addValue}
                     onChange={(e) => setAddValue(e.target.value)}
                     placeholder="https://…"
-                    className="w-full bg-neutral-900 border border-neutral-700 rounded-md px-2 py-1.5 text-xs outline-none"
+                    className="w-full bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-amber/50 transition"
                   />
                 ) : (
                   <textarea
@@ -388,7 +394,7 @@ export default function NotebookPage({
                     onChange={(e) => setAddValue(e.target.value)}
                     placeholder="Paste text…"
                     rows={5}
-                    className="w-full bg-neutral-900 border border-neutral-700 rounded-md px-2 py-1.5 text-xs outline-none resize-none"
+                    className="w-full bg-surface border border-edge rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-amber/50 resize-none transition"
                   />
                 )}
                 <div className="flex gap-2">
@@ -399,13 +405,13 @@ export default function NotebookPage({
                         adding === "url" ? { url: addValue } : { text: addValue }
                       )
                     }
-                    className="text-xs bg-white text-black rounded-md px-3 py-1.5 font-medium disabled:opacity-50"
+                    className="text-xs bg-amber text-canvas rounded-lg px-3 py-1.5 font-semibold disabled:opacity-50 hover:bg-amber-bright transition"
                   >
                     {ingesting ? "Ingesting…" : "Add"}
                   </button>
                   <button
                     onClick={() => setAdding(null)}
-                    className="text-xs text-neutral-400"
+                    className="text-xs text-faint hover:text-ink transition"
                   >
                     Cancel
                   </button>
@@ -413,7 +419,7 @@ export default function NotebookPage({
               </div>
             )}
             {ingesting && !adding && (
-              <div className="mt-2 text-xs text-neutral-400">Ingesting…</div>
+              <div className="mt-2 text-xs text-muted">Ingesting…</div>
             )}
             {error && <div className="mt-2 text-xs text-red-400">{error}</div>}
           </div>
@@ -421,29 +427,41 @@ export default function NotebookPage({
             {sources.map((s) => (
               <div
                 key={s.id}
-                className="group flex items-start gap-2 rounded-lg px-2 py-2 hover:bg-neutral-900"
+                className="group flex items-start gap-2.5 rounded-xl px-2.5 py-2 hover:bg-surface transition animate-fade-in"
               >
-                <span className="text-sm mt-0.5">
-                  {s.type === "pdf" ? "📄" : s.type === "url" ? "🔗" : "📝"}
+                <span className="grid place-items-center w-8 h-8 rounded-lg bg-surface border border-edge text-sm shrink-0">
+                  {sourceIcon(s.type)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs leading-snug truncate">{s.title}</div>
-                  <div className="text-[10px] text-neutral-500">
-                    {s.status === "ready"
-                      ? `${Math.round(s.char_count / 1000)}k chars`
-                      : s.status}
+                  <div className="text-xs leading-snug truncate text-ink">{s.title}</div>
+                  <div className="mt-1">
+                    {s.status === "ready" ? (
+                      <span className="text-[10px] text-faint">
+                        {Math.max(1, Math.round(s.char_count / 1000))}k chars
+                      </span>
+                    ) : (
+                      <span
+                        className={`text-[10px] rounded-full px-1.5 py-0.5 ${
+                          s.status === "error"
+                            ? "bg-red-500/10 text-red-400"
+                            : "bg-amber/10 text-amber"
+                        }`}
+                      >
+                        {s.status === "processing" ? "processing…" : s.status}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <button
                   onClick={() => deleteSource(s.id)}
-                  className="text-neutral-600 hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs"
+                  className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs transition"
                 >
                   ✕
                 </button>
               </div>
             ))}
             {sources.length === 0 && (
-              <p className="text-xs text-neutral-600 px-2 py-3">
+              <p className="text-xs text-faint px-2 py-3">
                 Add a PDF, URL, or pasted text to start.
               </p>
             )}
@@ -452,55 +470,84 @@ export default function NotebookPage({
 
         {/* Chat panel */}
         <section className="flex-1 flex flex-col min-w-0">
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-            {messages.map((m) => (
-              <div key={m.id} className={m.role === "user" ? "flex justify-end" : ""}>
+          <div className="flex-1 overflow-y-auto px-6 py-5">
+            <div className="max-w-3xl mx-auto space-y-5">
+              {messages.map((m) => (
                 <div
-                  className={
-                    m.role === "user"
-                      ? "bg-neutral-800 rounded-2xl rounded-br-sm px-4 py-2.5 max-w-[75%] text-sm"
-                      : "max-w-[90%]"
-                  }
+                  key={m.id}
+                  className={`animate-fade-up ${m.role === "user" ? "flex justify-end" : "flex gap-3"}`}
                 >
-                  {m.role === "assistant" ? (
-                    <div className="text-sm leading-relaxed prose prose-invert prose-sm max-w-none">
-                      <ReactMarkdown>{m.content || "…"}</ReactMarkdown>
-                      {m.citations && m.citations.length > 0 && (
-                        <div className="not-prose mt-3 flex flex-wrap gap-1.5">
-                          {m.citations.map((c) => (
-                            <span
-                              key={c.n}
-                              title={c.snippet}
-                              className="text-[10px] bg-neutral-900 border border-neutral-700 rounded-full px-2 py-0.5 text-neutral-300 cursor-help"
-                            >
-                              [{c.n}] {c.sourceTitle.slice(0, 40)}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {m.content && !busy && (
-                        <button
-                          onClick={() => saveNote(m)}
-                          className="not-prose mt-2 text-[11px] text-neutral-500 hover:text-neutral-200"
-                        >
-                          ＋ Save to notes
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    m.content
+                  {m.role === "assistant" && (
+                    <span className="grid place-items-center w-8 h-8 rounded-lg bg-surface border border-edge text-amber shrink-0 mt-0.5">
+                      <Logo className="w-4 h-4" />
+                    </span>
                   )}
+                  <div
+                    className={
+                      m.role === "user"
+                        ? "bg-surface2 border border-edge rounded-2xl rounded-br-sm px-4 py-2.5 max-w-[75%] text-sm text-ink"
+                        : "max-w-[88%]"
+                    }
+                  >
+                    {m.role === "assistant" ? (
+                      <div className="text-sm leading-relaxed prose prose-invert prose-banyan prose-sm max-w-none">
+                        {m.content ? (
+                          <ReactMarkdown>{m.content}</ReactMarkdown>
+                        ) : (
+                          <div className="flex gap-1.5 py-2">
+                            <span className="typing-dot" />
+                            <span className="typing-dot" />
+                            <span className="typing-dot" />
+                          </div>
+                        )}
+                        {m.citations && m.citations.length > 0 && (
+                          <div className="not-prose mt-3 flex flex-wrap gap-1.5">
+                            {m.citations.map((c) => (
+                              <span
+                                key={c.n}
+                                title={c.snippet}
+                                className="inline-flex items-center gap-1 text-[10px] bg-amber/10 border border-amber/25 rounded-full pl-1.5 pr-2 py-0.5 text-amber-bright cursor-help hover:bg-amber/15 transition"
+                              >
+                                <span className="grid place-items-center w-3.5 h-3.5 rounded-full bg-amber/20 text-[8px] font-semibold">
+                                  {c.n}
+                                </span>
+                                {c.sourceTitle.slice(0, 40)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {m.content && !busy && (
+                          <button
+                            onClick={() => saveNote(m)}
+                            className="not-prose mt-2.5 text-[11px] text-faint hover:text-amber transition"
+                          >
+                            ＋ Save to notes
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      m.content
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
-            {messages.length === 0 && (
-              <div className="text-neutral-600 text-sm pt-10 text-center">
-                Ask anything about your sources. Answers are grounded and cited.
-              </div>
-            )}
-            <div ref={bottomRef} />
+              ))}
+              {messages.length === 0 && (
+                <div className="text-center pt-16">
+                  <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-amber mx-auto mb-4">
+                    <Logo className="w-7 h-7" />
+                  </span>
+                  <p className="text-muted text-sm">
+                    Ask anything about your sources.
+                  </p>
+                  <p className="text-faint text-xs mt-1">
+                    Answers are grounded and cited — never invented.
+                  </p>
+                </div>
+              )}
+              <div ref={bottomRef} />
+            </div>
           </div>
-          <div className="border-t border-neutral-800 p-4 shrink-0">
+          <div className="border-t border-edge p-4 shrink-0 glass">
             <div className="flex gap-2 max-w-3xl mx-auto">
               <input
                 value={input}
@@ -510,12 +557,12 @@ export default function NotebookPage({
                   sources.length ? "Ask your sources…" : "Add a source first…"
                 }
                 disabled={busy}
-                className="flex-1 bg-neutral-900 border border-neutral-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-neutral-500 disabled:opacity-50"
+                className="flex-1 bg-surface border border-edge rounded-xl px-4 py-2.5 text-sm outline-none focus:border-amber/60 focus:ring-2 focus:ring-amber/15 disabled:opacity-50 transition"
               />
               <button
                 onClick={send}
                 disabled={busy || !input.trim()}
-                className="bg-white text-black rounded-xl px-5 text-sm font-medium disabled:opacity-40"
+                className="bg-amber text-canvas rounded-xl px-5 text-sm font-semibold disabled:opacity-40 hover:bg-amber-bright transition active:scale-[0.97]"
               >
                 {busy ? "…" : "Send"}
               </button>
@@ -524,32 +571,32 @@ export default function NotebookPage({
         </section>
 
         {/* Notes panel */}
-        <aside className="w-72 border-l border-neutral-800 flex flex-col shrink-0">
-          <div className="p-4 border-b border-neutral-800 text-xs uppercase tracking-wide text-neutral-500">
-            Notes ({notes.length})
+        <aside className="w-72 border-l border-edge flex flex-col shrink-0 bg-bark/40">
+          <div className="p-4 border-b border-edge text-xs uppercase tracking-wider text-faint font-medium">
+            Notes · {notes.length}
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-2">
             {notes.map((n) => (
               <div
                 key={n.id}
-                className="group bg-neutral-900 border border-neutral-800 rounded-lg p-3"
+                className="group bg-surface border border-edge rounded-xl p-3 hover:border-edge2 transition animate-fade-in"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="text-xs font-medium leading-snug">{n.title}</div>
+                  <div className="text-xs font-medium leading-snug text-ink">{n.title}</div>
                   <button
                     onClick={() => deleteNote(n.id)}
-                    className="text-neutral-600 hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs shrink-0"
+                    className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs shrink-0 transition"
                   >
                     ✕
                   </button>
                 </div>
-                <div className="text-[11px] text-neutral-400 mt-1 line-clamp-4 whitespace-pre-wrap">
+                <div className="text-[11px] text-muted mt-1 line-clamp-4 whitespace-pre-wrap">
                   {n.content}
                 </div>
               </div>
             ))}
             {notes.length === 0 && (
-              <p className="text-xs text-neutral-600 px-2 py-3">
+              <p className="text-xs text-faint px-2 py-3">
                 Save useful answers here.
               </p>
             )}

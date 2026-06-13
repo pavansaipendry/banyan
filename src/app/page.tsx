@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Logo from "@/components/Logo";
 
 interface Notebook {
   id: string;
@@ -18,6 +19,19 @@ interface ApiKey {
   last_used_at: string | null;
 }
 
+function relativeTime(iso: string): string {
+  const then = new Date(iso.replace(" ", "T") + "Z").getTime();
+  const s = Math.max(1, Math.floor((Date.now() - then) / 1000));
+  if (s < 60) return "just now";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `${d}d ago`;
+  return new Date(then).toLocaleDateString();
+}
+
 export default function Home() {
   const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [creating, setCreating] = useState(false);
@@ -26,6 +40,7 @@ export default function Home() {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [keyName, setKeyName] = useState("");
   const [freshKey, setFreshKey] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = () =>
     fetch("/api/notebooks").then((r) => r.json()).then(setNotebooks);
@@ -34,29 +49,6 @@ export default function Home() {
   useEffect(() => {
     load();
   }, []);
-
-  async function createKey() {
-    if (!keyName.trim()) return;
-    const res = await fetch("/api/keys", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: keyName }),
-    });
-    const data = await res.json();
-    setFreshKey(data.key);
-    setKeyName("");
-    loadKeys();
-  }
-
-  async function revokeKey(id: string) {
-    if (!confirm("Revoke this API key? Apps using it will stop working.")) return;
-    await fetch("/api/keys", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    loadKeys();
-  }
 
   async function createNotebook() {
     if (!title.trim()) return;
@@ -76,18 +68,49 @@ export default function Home() {
     load();
   }
 
+  async function createKey() {
+    if (!keyName.trim()) return;
+    const res = await fetch("/api/keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: keyName }),
+    });
+    const data = await res.json();
+    setFreshKey(data.key);
+    setCopied(false);
+    setKeyName("");
+    loadKeys();
+  }
+
+  async function revokeKey(id: string) {
+    if (!confirm("Revoke this API key? Apps using it will stop working.")) return;
+    await fetch("/api/keys", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    loadKeys();
+  }
+
   return (
-    <main className="min-h-screen bg-neutral-950 text-neutral-100 px-8 py-12">
+    <main className="min-h-screen px-8 py-14">
       <div className="max-w-5xl mx-auto">
-        <header className="mb-10">
-          <h1 className="text-3xl font-semibold tracking-tight">Banyan</h1>
-          <p className="text-neutral-400 mt-1">
-            Source-grounded research, powered by Claude. Your sources, your answers — with
-            citations.
+        <header className="mb-12 animate-fade-up">
+          <div className="flex items-center gap-3">
+            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-surface border border-edge text-amber shadow-lg shadow-black/40">
+              <Logo className="w-7 h-7" />
+            </span>
+            <h1 className="text-4xl font-semibold tracking-tight bg-gradient-to-br from-ink to-amber-bright bg-clip-text text-transparent">
+              Banyan
+            </h1>
+          </div>
+          <p className="text-muted mt-3 max-w-xl leading-relaxed">
+            Source-grounded research, powered by Claude. Many notebooks, one root
+            system — every answer grows from the sources you plant, with citations.
           </p>
         </header>
 
-        <div className="flex items-center gap-3 mb-8">
+        <div className="flex items-center gap-3 mb-10 animate-fade-up" style={{ animationDelay: "60ms" }}>
           {creating ? (
             <div className="flex gap-2 w-full max-w-md">
               <input
@@ -96,17 +119,17 @@ export default function Home() {
                 onChange={(e) => setTitle(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && createNotebook()}
                 placeholder="Notebook title…"
-                className="flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-neutral-500"
+                className="flex-1 bg-surface border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-amber/60 focus:ring-2 focus:ring-amber/15 transition"
               />
               <button
                 onClick={createNotebook}
-                className="bg-white text-black rounded-lg px-4 py-2 text-sm font-medium hover:bg-neutral-200"
+                className="bg-amber text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-amber-bright transition active:scale-[0.97]"
               >
                 Create
               </button>
               <button
                 onClick={() => setCreating(false)}
-                className="text-neutral-400 text-sm px-2 hover:text-neutral-200"
+                className="text-muted text-sm px-2 hover:text-ink transition"
               >
                 Cancel
               </button>
@@ -115,65 +138,80 @@ export default function Home() {
             <>
               <button
                 onClick={() => setCreating(true)}
-                className="bg-white text-black rounded-lg px-4 py-2 text-sm font-medium hover:bg-neutral-200"
+                className="group bg-amber text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-amber-bright transition active:scale-[0.97] shadow-lg shadow-amber/10"
               >
-                + New notebook
+                <span className="inline-block group-hover:rotate-90 transition-transform duration-300">＋</span>{" "}
+                New notebook
               </button>
               <Link
                 href="/ask"
-                className="bg-neutral-800 hover:bg-neutral-700 rounded-lg px-4 py-2 text-sm font-medium"
+                className="rounded-xl px-4 py-2.5 text-sm font-medium border border-edge2 bg-surface/60 hover:bg-surface2 hover:border-leaf/40 transition"
               >
-                🌐 Ask everything
+                🌳 Ask everything
               </Link>
             </>
           )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {notebooks.map((nb) => (
+          {notebooks.map((nb, i) => (
             <div
               key={nb.id}
-              className="group relative bg-neutral-900 border border-neutral-800 rounded-xl p-5 hover:border-neutral-600 transition-colors"
+              className="group relative rounded-2xl p-px bg-gradient-to-b from-edge2/60 to-edge/30 hover:from-amber/50 hover:to-amber/10 transition-colors animate-fade-up"
+              style={{ animationDelay: `${Math.min(i, 8) * 45 + 100}ms` }}
             >
-              <Link href={`/notebook/${nb.id}`} className="block">
-                <div className="text-2xl mb-3">{nb.emoji}</div>
-                <div className="font-medium leading-snug">{nb.title}</div>
-                <div className="text-xs text-neutral-500 mt-2">
-                  {nb.source_count} source{nb.source_count === 1 ? "" : "s"} ·{" "}
-                  {new Date(nb.created_at + "Z").toLocaleDateString()}
-                </div>
-              </Link>
-              <button
-                onClick={() => remove(nb.id)}
-                className="absolute top-3 right-3 text-neutral-600 hover:text-red-400 opacity-0 group-hover:opacity-100 text-sm"
-                title="Delete"
-              >
-                ✕
-              </button>
+              <div className="relative h-full rounded-[15px] bg-surface p-5 hover:bg-surface2 transition-colors">
+                <Link href={`/notebook/${nb.id}`} className="block">
+                  <div className="grid place-items-center w-11 h-11 rounded-xl bg-bark border border-edge text-2xl mb-3 group-hover:-translate-y-0.5 transition-transform">
+                    {nb.emoji}
+                  </div>
+                  <div className="font-medium leading-snug text-ink">{nb.title}</div>
+                  <div className="flex items-center gap-2 text-xs text-faint mt-2.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-bark border border-edge px-2 py-0.5 text-muted">
+                      {nb.source_count} source{nb.source_count === 1 ? "" : "s"}
+                    </span>
+                    <span>{relativeTime(nb.created_at)}</span>
+                  </div>
+                </Link>
+                <button
+                  onClick={() => remove(nb.id)}
+                  className="absolute top-3 right-3 grid place-items-center w-7 h-7 rounded-lg text-faint hover:text-red-400 hover:bg-bark opacity-0 group-hover:opacity-100 transition"
+                  title="Delete notebook"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
           ))}
           {notebooks.length === 0 && (
-            <p className="text-neutral-500 text-sm col-span-full">
-              No notebooks yet. Create one and add your first source.
-            </p>
+            <div className="col-span-full">
+              <div className="rounded-2xl border border-dashed border-edge2 bg-surface/30 px-6 py-14 text-center">
+                <Logo className="w-10 h-10 mx-auto text-edge2 mb-4" />
+                <p className="text-muted text-sm">
+                  No notebooks yet. Create one and add your first source to start
+                  growing answers.
+                </p>
+              </div>
+            </div>
           )}
         </div>
 
-        <section className="mt-14 border-t border-neutral-800 pt-6">
+        <section className="mt-16 border-t border-edge pt-6">
           <button
             onClick={() => {
               setShowKeys(!showKeys);
               if (!showKeys) loadKeys();
             }}
-            className="text-sm text-neutral-400 hover:text-neutral-200"
+            className="flex items-center gap-2 text-sm text-muted hover:text-ink transition"
           >
-            {showKeys ? "▾" : "▸"} API keys
+            <span className={`transition-transform ${showKeys ? "rotate-90" : ""}`}>▸</span>
+            API keys
           </button>
           {showKeys && (
-            <div className="mt-4 max-w-2xl space-y-3">
-              <p className="text-xs text-neutral-500">
-                Keys grant full access to the REST API (<code>/api/v1</code>). See{" "}
-                <code>API.md</code> for endpoints and examples.
+            <div className="mt-4 max-w-2xl space-y-3 animate-fade-up">
+              <p className="text-xs text-faint">
+                Keys grant full access to the REST API (<code className="text-amber/80">/api/v1</code>).
+                See <code className="text-amber/80">API.md</code> for endpoints and examples.
               </p>
               <div className="flex gap-2">
                 <input
@@ -181,44 +219,60 @@ export default function Home() {
                   onChange={(e) => setKeyName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && createKey()}
                   placeholder="Key name (e.g. my-script)…"
-                  className="flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-neutral-500"
+                  className="flex-1 bg-surface border border-edge rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-amber/60 focus:ring-2 focus:ring-amber/15 transition"
                 />
                 <button
                   onClick={createKey}
                   disabled={!keyName.trim()}
-                  className="bg-white text-black rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-40"
+                  className="bg-amber text-canvas rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-40 hover:bg-amber-bright transition active:scale-[0.97]"
                 >
                   Create key
                 </button>
               </div>
               {freshKey && (
-                <div className="bg-neutral-900 border border-amber-700/60 rounded-lg p-3 text-xs">
-                  <div className="text-amber-400 mb-1">
-                    Copy this key now — it won&apos;t be shown again.
+                <div className="rounded-xl bg-surface border border-amber/40 p-3.5 animate-pop">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs text-amber-bright">
+                      Copy this key now — it won&apos;t be shown again.
+                    </span>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(freshKey);
+                        setCopied(true);
+                      }}
+                      className="text-xs rounded-md bg-bark border border-edge px-2 py-1 hover:border-amber/50 transition"
+                    >
+                      {copied ? "✓ Copied" : "Copy"}
+                    </button>
                   </div>
-                  <code className="break-all select-all">{freshKey}</code>
+                  <code className="block break-all select-all text-xs font-mono text-leaf">
+                    {freshKey}
+                  </code>
                 </div>
               )}
               {keys.map((k) => (
                 <div
                   key={k.id}
-                  className="flex items-center gap-3 bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-xs"
+                  className="flex items-center gap-3 rounded-xl bg-surface border border-edge px-3.5 py-2.5 text-xs hover:border-edge2 transition"
                 >
-                  <span className="font-medium">{k.name}</span>
-                  <code className="text-neutral-500">{k.prefix}…</code>
-                  <span className="text-neutral-600 ml-auto">
-                    {k.last_used_at ? `last used ${k.last_used_at}` : "never used"}
+                  <span className="grid place-items-center w-7 h-7 rounded-lg bg-bark border border-edge text-amber">
+                    🔑
+                  </span>
+                  <span className="font-medium text-ink">{k.name}</span>
+                  <code className="text-faint font-mono">{k.prefix}…</code>
+                  <span className="text-faint ml-auto">
+                    {k.last_used_at ? `used ${relativeTime(k.last_used_at)}` : "never used"}
                   </span>
                   <button
                     onClick={() => revokeKey(k.id)}
-                    className="text-neutral-600 hover:text-red-400"
+                    className="text-faint hover:text-red-400 transition"
                   >
                     Revoke
                   </button>
                 </div>
               ))}
               {keys.length === 0 && (
-                <p className="text-xs text-neutral-600">No keys yet.</p>
+                <p className="text-xs text-faint">No keys yet.</p>
               )}
             </div>
           )}
