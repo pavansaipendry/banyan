@@ -1,6 +1,7 @@
 import db from "./db";
 import { embed, cosine, fromBuffer } from "./embeddings";
 import { rerank } from "./rerank";
+import { rewriteQuery } from "./queryrewrite";
 
 export interface RetrievedChunk {
   n: number; // citation number
@@ -69,7 +70,8 @@ async function search(
   notebookId: string | null,
   query: string,
   topK: number,
-  hybrid = true
+  hybrid = true,
+  rewrite = true
 ): Promise<RetrievedChunk[]> {
   const rows = db
     .prepare(
@@ -84,8 +86,11 @@ async function search(
   if (rows.length === 0) return [];
   const byId = new Map(rows.map((r) => [r.id, r]));
 
+  // 0) query rewriting (spell-correct + expand acronyms + synonyms)
+  const eq = hybrid && rewrite ? await rewriteQuery(query, notebookId) : query;
+
   // 1) vector ranking
-  const [qVec] = await embed([query]);
+  const [qVec] = await embed([eq]);
   const vectorRanked = rows
     .map((r) => ({ id: r.id, score: cosine(qVec, fromBuffer(r.embedding)) }))
     .sort((a, b) => b.score - a.score);
@@ -94,7 +99,7 @@ async function search(
   let orderedIds: string[];
   if (hybrid) {
     // 2) keyword ranking + 3) RRF fusion → candidate pool
-    const keyword = keywordRanked(notebookId, query, CANDIDATES);
+    const keyword = keywordRanked(notebookId, eq, CANDIDATES);
     orderedIds = rrf([vectorRanked.slice(0, CANDIDATES).map((v) => v.id), keyword]).slice(
       0,
       CANDIDATES
@@ -107,7 +112,7 @@ async function search(
 
   // 4) cross-encoder rerank → top-K  (legacy/baseline skips it)
   const finalRows = hybrid
-    ? (await rerank(query, candidates.map((c) => ({ id: c.id, text: c.text })), topK)).map(
+    ? (await rerank(eq, candidates.map((c) => ({ id: c.id, text: c.text })), topK)).map(
         (x) => byId.get(x.id)!
       )
     : candidates.slice(0, topK);
@@ -131,6 +136,10 @@ export const retrieve = (notebookId: string, query: string, topK = 8) =>
 // Cross-notebook: results carry which notebook each excerpt came from.
 export const retrieveAll = (query: string, topK = 10) => search(null, query, topK);
 
-// Vector-only baseline (no keyword, no rerank) — for the A/B eval harness.
+// A/B variants for the eval harness:
+//   legacy    = vector-only (no keyword, no rerank, no rewrite)
+//   noRewrite = hybrid + rerank but WITHOUT query rewriting
 export const retrieveLegacy = (notebookId: string | null, query: string, topK = 8) =>
-  search(notebookId, query, topK, false);
+  search(notebookId, query, topK, false, false);
+export const retrieveNoRewrite = (notebookId: string | null, query: string, topK = 8) =>
+  search(notebookId, query, topK, true, false);

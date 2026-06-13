@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import db, { newId } from "@/lib/db";
 import { ingestSource } from "@/lib/ingest";
-import { retrieve, retrieveLegacy } from "@/lib/retrieval";
+import { retrieve, retrieveLegacy, retrieveNoRewrite } from "@/lib/retrieval";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -38,6 +38,7 @@ const FACTS: Fact[] = [
       { cat: "abbrev", q: "What does the Halcyon recommendation engine use ML for?" },
       { cat: "expansion", q: "What machine learning runs the Halcyon engine?" },
       { cat: "typo", q: "How many evnts does the Halcion enjine proccess daily?" },
+      { cat: "typo_hard", q: "how many evnts duz the Helcyon enjin proces evry day" },
     ],
   },
   {
@@ -46,6 +47,7 @@ const FACTS: Fact[] = [
     questions: [
       { cat: "clean", q: "At what core temperature does the Brindlewood Reactor operate?" },
       { cat: "typo", q: "What is the temprature of the Brindelwood Reacter core?" },
+      { cat: "typo_hard", q: "wat is teh tempratur of teh Brindlwud reaktor core" },
       { cat: "paraphrase", q: "How much power does the eastern reactor supply to the grid at peak?" },
     ],
   },
@@ -74,6 +76,7 @@ const FACTS: Fact[] = [
     questions: [
       { cat: "clean", q: "How long is the Cinderfell Bridge?" },
       { cat: "typo", q: "How long is the Cindrefell Bridg across the river?" },
+      { cat: "typo_hard", q: "how long is teh Sinderfel suspention brij" },
       { cat: "paraphrase", q: "What is the length of the long suspension bridge over the Vesper gorge?" },
     ],
   },
@@ -153,18 +156,22 @@ export async function GET() {
     const wordCount = text.split(/\s+/).length;
     const { chunkCount } = await ingestSource({ notebookId: nbId, title: "jumble", type: "text", text });
 
-    const byCat: Record<string, { old: number[]; nu: number[] }> = {};
+    // three arms: vector-only · hybrid+rerank · hybrid+rerank+rewrite
+    const byCat: Record<string, { vec: number[]; hyb: number[]; full: number[] }> = {};
     const failures: { cat: string; q: string; engine: string }[] = [];
 
     for (const f of FACTS) {
       for (const { cat, q } of f.questions) {
-        (byCat[cat] ??= { old: [], nu: [] });
-        const oldRank = rankOfMarker(await retrieveLegacy(nbId, q, 5), f.marker);
-        const newRank = rankOfMarker(await retrieve(nbId, q, 5), f.marker);
-        byCat[cat].old.push(oldRank);
-        byCat[cat].nu.push(newRank);
-        if (oldRank === 0) failures.push({ cat, q, engine: "vectorOnly" });
-        if (newRank === 0) failures.push({ cat, q, engine: "hybridRerank" });
+        (byCat[cat] ??= { vec: [], hyb: [], full: [] });
+        const vec = rankOfMarker(await retrieveLegacy(nbId, q, 5), f.marker);
+        const hyb = rankOfMarker(await retrieveNoRewrite(nbId, q, 5), f.marker);
+        const full = rankOfMarker(await retrieve(nbId, q, 5), f.marker);
+        byCat[cat].vec.push(vec);
+        byCat[cat].hyb.push(hyb);
+        byCat[cat].full.push(full);
+        if (vec === 0) failures.push({ cat, q, engine: "vectorOnly" });
+        if (hyb === 0) failures.push({ cat, q, engine: "hybridRerank" });
+        if (full === 0) failures.push({ cat, q, engine: "hybridRerankRewrite" });
       }
     }
 
@@ -176,14 +183,24 @@ export async function GET() {
     };
 
     const cats = Object.keys(byCat);
-    const overallOld = cats.flatMap((c) => byCat[c].old);
-    const overallNew = cats.flatMap((c) => byCat[c].nu);
+    const all = (k: "vec" | "hyb" | "full") => cats.flatMap((c) => byCat[c][k]);
 
     return NextResponse.json({
       doc: { words: wordCount, chunks: chunkCount },
-      overall: { vectorOnly: summarize(overallOld), hybridRerank: summarize(overallNew) },
+      overall: {
+        vectorOnly: summarize(all("vec")),
+        hybridRerank: summarize(all("hyb")),
+        hybridRerankRewrite: summarize(all("full")),
+      },
       byCategory: Object.fromEntries(
-        cats.map((c) => [c, { vectorOnly: summarize(byCat[c].old), hybridRerank: summarize(byCat[c].nu) }])
+        cats.map((c) => [
+          c,
+          {
+            vectorOnly: summarize(byCat[c].vec),
+            hybridRerank: summarize(byCat[c].hyb),
+            hybridRerankRewrite: summarize(byCat[c].full),
+          },
+        ])
       ),
       failures,
     });
