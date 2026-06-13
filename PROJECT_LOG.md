@@ -1,0 +1,121 @@
+# OpenNotebook — Project Log
+
+_A running record of what we're building, why, how we got here, and what's next._
+
+Last updated: 2026-06-12
+
+---
+
+## 0. Where everything lives
+
+| What | Location |
+|---|---|
+| **Project root** | `/Users/pavansaipendry/Desktop/Projects/notebooklm-clone` |
+| Source code | `src/` (Next.js App Router) |
+| Backend logic | `src/lib/` (db, embeddings, chunker, extract, ingest, retrieval, claude) |
+| API routes | `src/app/api/` |
+| UI pages | `src/app/page.tsx` (home), `src/app/notebook/[id]/page.tsx` (workspace) |
+| Local database | `data/opennotebook.db` (SQLite — git-ignored, created on first run) |
+| Secrets | `.env.local` (git-ignored) — needs `ANTHROPIC_API_KEY` |
+| Strategy doc | `ROADMAP.md` |
+| This log | `PROJECT_LOG.md` |
+
+This is a **separate project** from your portfolio site. Nothing here touches the portfolio.
+
+---
+
+## 1. The goal
+
+Build a product in the spirit of Google DeepMind's **NotebookLM** — a "source-grounded" research assistant that answers questions using *only* the documents you give it, with citations — but **better than NotebookLM where NotebookLM is weak.**
+
+NotebookLM has ~12M monthly active users, which proves the demand is real. The strategy is not to copy it 1:1, but to match its strengths and then win on the gaps its own users complain about. We want our product to be *more valuable* than NotebookLM, not just a lookalike.
+
+---
+
+## 2. How we got here (the decision trail)
+
+1. **Picked a DeepMind project to build.** We listed DeepMind's famous/recent work (Gemini, AlphaFold, Genie, Veo, AlphaZero, NotebookLM, etc.).
+2. **Filtered by cost.** We ranked them by how expensive they'd be to build. A NotebookLM-style RAG app came out as the best effort-to-impressiveness ratio: cheap to run, modern, genuinely useful.
+3. **Chose NotebookLM** and decided to clone it fully — then sharpened the goal to *beat* it.
+4. **Locked the build decisions** (via a quick Q&A):
+   - **Scope:** full feature set, built in phases.
+   - **LLM:** Claude (Anthropic) — best for grounded Q&A with citations.
+   - **Stack:** Next.js full-stack (one TypeScript codebase, deploys free like your portfolio).
+5. **Researched NotebookLM's weaknesses** (Reddit + reviews, 2025–2026) so we'd know exactly where to aim. That research is the foundation of the roadmap.
+
+---
+
+## 3. What NotebookLM is good at vs. where it sucks
+
+**Strong (we must match):** source-grounded answers with citations, multi-document synthesis, the Audio Overview (two-host podcast), and a zero-setup UX.
+
+**Weak (our wedge):**
+
+| Pain point | NotebookLM | Our answer |
+|---|---|---|
+| Source cap | 50 sources/notebook (free) | No artificial cap |
+| Web search | Can't — only what you upload | "Discover sources" from the web, then ingest |
+| Isolated notebooks | No cross-notebook querying | Global "ask everything" across all notebooks |
+| No public API | Web UI only; people scrape it | Documented REST API |
+| Weak export | Copy-paste loses citations | One-click Markdown/JSON export |
+| Fixed audio voices | Same two voices | Selectable voices, tone, length |
+
+---
+
+## 4. What we've done so far — Phase 1 (DONE & verified)
+
+A working, source-grounded research app. Verified end-to-end: ingested a real document, asked a question, and Claude streamed back an answer with an inline `[1]` citation pointing to the exact source passage.
+
+**Architecture & cost posture**
+- **Next.js 16** full-stack (App Router, TypeScript, Tailwind v4).
+- **SQLite** (`better-sqlite3`) for all storage — free, local, no DB server.
+- **Local embeddings** (MiniLM via `@huggingface/transformers`) — runs on your machine, **zero API cost**. The model (~25 MB) downloads once on first use.
+- **Claude** is the *only* paid dependency, and only at chat/generation time. Model is configurable via `ANTHROPIC_MODEL` (default `claude-opus-4-8`; set `claude-haiku-4-5` for a cheap mode).
+
+**Features shipped**
+- Create / delete **notebooks**.
+- Add **sources**: PDF upload, URL (fetched + cleaned), or pasted text.
+- **Paragraph-aware chunking** tuned for dense documents, with overlap.
+- **Retrieval**: embed the question, cosine-match against the notebook's chunks.
+- **Grounded streaming chat**: Claude answers *only* from retrieved excerpts, with inline `[n]` citations; refuses to invent facts when sources don't cover the question.
+- **Citations UI**: hover a citation chip to see the source snippet.
+- **Notes**: save any answer to a notes panel.
+- **3-panel workspace**: sources (left) · chat (center) · notes (right).
+
+**How the pieces map to files**
+- `src/lib/db.ts` — SQLite schema (notebooks, sources, chunks, messages, notes).
+- `src/lib/embeddings.ts` — local MiniLM embeddings + cosine similarity.
+- `src/lib/chunker.ts` — paragraph/sentence chunking with overlap.
+- `src/lib/extract.ts` — PDF and URL text extraction.
+- `src/lib/ingest.ts` — chunk → embed → store pipeline.
+- `src/lib/retrieval.ts` — top-K semantic search over a notebook.
+- `src/lib/claude.ts` — Claude client + the grounded system prompt.
+- `src/app/api/...` — REST routes for notebooks, sources, chat (SSE streaming), notes.
+- `src/app/page.tsx`, `src/app/notebook/[id]/page.tsx` — the UI.
+
+---
+
+## 5. What we're about to do — the roadmap
+
+Tracked as tasks; full detail in `ROADMAP.md`.
+
+- **Task 2 — Web search as a source + no source cap** _(next, highest-impact)._ The #1 thing NotebookLM users wish they had. Search the web, preview results, one-click ingest with provenance.
+- **Task 3 — Cross-notebook search.** A global "ask everything across all my notebooks" mode; citations carry which notebook they came from.
+- **Task 4 — Public REST API + full export.** API-key auth for upload/query/export; one-click Markdown/JSON export of notes, chats, and citations.
+- **Task 5 — Studio outputs.** Generate study guides, FAQs, briefing docs, timelines, and an interactive mind map from your sources.
+- **Task 6 — Audio Overview.** Claude writes a two-host podcast script + TTS, with **selectable voices, tone, and length** (NotebookLM can't customize this).
+
+**Recommended order:** Task 2 first (biggest competitive win), then Task 4 (API — hard for Google to match), then the studio outputs and audio to reach feature parity-plus.
+
+---
+
+## 6. How to run it
+
+```bash
+cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone
+# add your key:  ANTHROPIC_API_KEY=sk-ant-...   in .env.local
+npm run dev
+# open http://localhost:3000
+```
+
+Ingestion, embeddings, and retrieval all work without a key — only the chat answer needs `ANTHROPIC_API_KEY`.

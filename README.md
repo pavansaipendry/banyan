@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OpenNotebook
 
-## Getting Started
+A source-grounded research assistant in the spirit of Google DeepMind's **NotebookLM** —
+answers questions using only the documents you give it, with citations — built to win where
+NotebookLM is weak (no source cap, web search, cross-notebook ask, public API, full export).
 
-First, run the development server:
+Powered by **Claude**. Local embeddings (zero API cost). Stores everything in SQLite.
+
+> 📋 **Read [`PROJECT_LOG.md`](./PROJECT_LOG.md)** for the goal, the decision trail, what's
+> done, and what's next. **[`ROADMAP.md`](./ROADMAP.md)** has the competitive strategy.
+
+## Quick start
 
 ```bash
+# 1. Add your Anthropic key to .env.local
+echo "ANTHROPIC_API_KEY=sk-ant-..." > .env.local
+
+# 2. Run
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# open http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ingestion, embeddings, and retrieval run locally with no key — only the chat answer calls Claude.
+Set `ANTHROPIC_MODEL=claude-haiku-4-5` in `.env.local` for a cheaper model (default is `claude-opus-4-8`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Status
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- ✅ **Phase 1 (done):** notebooks, PDF/URL/text ingestion, grounded streaming chat with inline
+  citations, notes. 3-panel workspace.
+- ⏳ **Next:** web-search sources, cross-notebook ask, REST API + export, studio outputs
+  (study guides / mind maps / timelines), Audio Overview with selectable voices.
 
-## Learn More
+## How it works
 
-To learn more about Next.js, take a look at the following resources:
+```
+Source (PDF/URL/text)
+  → extract text            (src/lib/extract.ts)
+  → chunk with overlap      (src/lib/chunker.ts)
+  → local MiniLM embeddings (src/lib/embeddings.ts)
+  → store in SQLite         (src/lib/db.ts)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Question
+  → embed + cosine search   (src/lib/retrieval.ts)
+  → Claude answers ONLY from retrieved excerpts, with [n] citations (src/lib/claude.ts)
+  → streamed to the UI      (src/app/api/notebooks/[id]/chat/route.ts)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Tech
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 (App Router, TypeScript, Tailwind v4) · SQLite (`better-sqlite3`) ·
+`@huggingface/transformers` (local embeddings) · Anthropic Claude SDK.
