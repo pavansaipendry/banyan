@@ -9,6 +9,7 @@ interface MessageRow {
   id: string; role: string; content: string; citations: string | null; created_at: string;
 }
 interface NoteRow { id: string; title: string; content: string; created_at: string }
+interface StudioRow { id: string; kind: string; title: string; content: string; created_at: string }
 interface Citation { n: number; sourceId: string; sourceTitle: string; snippet: string }
 
 export interface NotebookExport {
@@ -16,6 +17,7 @@ export interface NotebookExport {
   sources: SourceRow[];
   messages: (Omit<MessageRow, "citations"> & { citations: Citation[] })[];
   notes: NoteRow[];
+  studio: StudioRow[];
   exported_at: string;
 }
 
@@ -39,12 +41,15 @@ export function exportNotebook(notebookId: string): NotebookExport | null {
   const notes = db
     .prepare(`SELECT id, title, content, created_at FROM notes WHERE notebook_id = ? ORDER BY created_at ASC`)
     .all(notebookId) as NoteRow[];
-  return { notebook, sources, messages, notes, exported_at: new Date().toISOString() };
+  const studio = db
+    .prepare(`SELECT id, kind, title, content, created_at FROM studio_outputs WHERE notebook_id = ? ORDER BY created_at ASC`)
+    .all(notebookId) as StudioRow[];
+  return { notebook, sources, messages, notes, studio, exported_at: new Date().toISOString() };
 }
 
 // Citations survive export — the gap NotebookLM's copy-paste loses.
 export function exportMarkdown(data: NotebookExport): string {
-  const { notebook, sources, messages, notes } = data;
+  const { notebook, sources, messages, notes, studio } = data;
   const lines: string[] = [
     `# ${notebook.emoji} ${notebook.title}`,
     ``,
@@ -75,6 +80,13 @@ export function exportMarkdown(data: NotebookExport): string {
           );
         }
       }
+    }
+  }
+
+  if (studio.length) {
+    lines.push(`## Studio`, ``);
+    for (const s of studio) {
+      lines.push(`### ${s.title}`, ``, s.content, ``);
     }
   }
 

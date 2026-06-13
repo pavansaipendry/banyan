@@ -35,9 +35,23 @@ interface SearchResult {
   url: string;
   snippet: string;
 }
+interface StudioOutput {
+  id: string;
+  kind: string;
+  title: string;
+  content: string;
+  created_at: string;
+}
 
 const sourceIcon = (type: string) =>
   type === "pdf" ? "📄" : type === "url" ? "🔗" : "📝";
+
+const STUDIO_MENU: { kind: string; title: string; blurb: string }[] = [
+  { kind: "study_guide", title: "Study guide", blurb: "Concepts, summaries & review questions" },
+  { kind: "faq", title: "FAQ", blurb: "The key questions, answered" },
+  { kind: "timeline", title: "Timeline", blurb: "Events & dates in order" },
+  { kind: "briefing", title: "Briefing", blurb: "Executive overview & findings" },
+];
 
 export default function NotebookPage({
   params,
@@ -58,6 +72,10 @@ export default function NotebookPage({
   const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [ingestingUrl, setIngestingUrl] = useState<string | null>(null);
+  const [studio, setStudio] = useState<StudioOutput[]>([]);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [studioBusy, setStudioBusy] = useState<string | null>(null);
+  const [studioView, setStudioView] = useState<StudioOutput | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -68,6 +86,7 @@ export default function NotebookPage({
     setTitle(data.notebook.title);
     setSources(data.sources);
     setNotes(data.notes);
+    setStudio(data.studio ?? []);
     setMessages(
       data.messages.map((m: Message & { citations: string | null }) => ({
         ...m,
@@ -75,6 +94,36 @@ export default function NotebookPage({
       }))
     );
   }, [id]);
+
+  async function generateStudio(kind: string) {
+    setStudioBusy(kind);
+    setError("");
+    try {
+      const res = await fetch(`/api/notebooks/${id}/studio`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "generation failed");
+      await load();
+      setStudioView(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "generation failed");
+    } finally {
+      setStudioBusy(null);
+    }
+  }
+
+  async function deleteStudio(outputId: string) {
+    await fetch(`/api/notebooks/${id}/studio`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ outputId }),
+    });
+    if (studioView?.id === outputId) setStudioView(null);
+    load();
+  }
 
   useEffect(() => {
     load();
@@ -249,6 +298,12 @@ export default function NotebookPage({
         <span className="text-edge2">/</span>
         <h1 className="font-medium truncate text-ink">{title || "…"}</h1>
         <div className="ml-auto flex gap-2">
+          <button
+            onClick={() => setStudioOpen(true)}
+            className="text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
+          >
+            ✦ Studio{studio.length ? ` · ${studio.length}` : ""}
+          </button>
           <a
             href={`/api/notebooks/${id}/export?format=markdown`}
             className="text-xs border border-edge bg-surface/60 hover:bg-surface2 hover:border-edge2 rounded-lg px-3 py-1.5 transition"
@@ -603,6 +658,144 @@ export default function NotebookPage({
           </div>
         </aside>
       </div>
+
+      {/* Studio modal */}
+      {studioOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 animate-fade-in"
+          onClick={() => setStudioOpen(false)}
+        >
+          <div
+            className="glass border border-edge2 rounded-2xl w-full max-w-4xl h-[80vh] flex overflow-hidden animate-pop shadow-2xl shadow-black/50"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* left rail: generators + saved outputs */}
+            <div className="w-64 border-r border-edge flex flex-col shrink-0 bg-bark/40">
+              <div className="px-4 py-3 border-b border-edge flex items-center gap-2">
+                <span className="text-accent">✦</span>
+                <span className="font-medium text-ink text-sm">Studio</span>
+                <button
+                  onClick={() => setStudioOpen(false)}
+                  className="ml-auto text-faint hover:text-ink text-sm transition md:hidden"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="p-3 space-y-1.5 border-b border-edge">
+                {STUDIO_MENU.map((s) => (
+                  <button
+                    key={s.kind}
+                    disabled={studioBusy !== null || sources.length === 0}
+                    onClick={() => generateStudio(s.kind)}
+                    className="w-full text-left rounded-lg px-3 py-2 bg-surface border border-edge hover:border-accent/30 hover:bg-surface2 disabled:opacity-40 transition"
+                  >
+                    <div className="text-xs font-medium text-ink flex items-center gap-1.5">
+                      {studioBusy === s.kind && (
+                        <span className="inline-block w-3 h-3 rounded-full border-2 border-accent/30 border-t-accent animate-spin" />
+                      )}
+                      {s.title}
+                    </div>
+                    <div className="text-[10px] text-faint mt-0.5">{s.blurb}</div>
+                  </button>
+                ))}
+                {sources.length === 0 && (
+                  <p className="text-[10px] text-faint px-1 pt-1">Add a source first.</p>
+                )}
+              </div>
+              <div className="flex-1 overflow-y-auto p-2">
+                <div className="text-[10px] uppercase tracking-wider text-faint px-2 py-1.5">
+                  Generated
+                </div>
+                {studio.map((o) => (
+                  <div
+                    key={o.id}
+                    className={`group flex items-center gap-2 rounded-lg px-2.5 py-2 cursor-pointer transition ${
+                      studioView?.id === o.id ? "bg-surface2" : "hover:bg-surface"
+                    }`}
+                    onClick={() => setStudioView(o)}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs text-ink truncate">{o.title}</div>
+                      <div className="text-[10px] text-faint">{o.created_at?.slice(0, 16).replace("T", " ")}</div>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteStudio(o.id);
+                      }}
+                      className="text-faint hover:text-red-400 opacity-0 group-hover:opacity-100 text-xs transition"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+                {studio.length === 0 && (
+                  <p className="text-[10px] text-faint px-2 py-2">
+                    Generate a document to see it here.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* viewer */}
+            <div className="flex-1 flex flex-col min-w-0">
+              <div className="px-5 py-3 border-b border-edge flex items-center gap-3">
+                <h2 className="font-medium text-ink text-sm truncate">
+                  {studioView ? studioView.title : "Studio documents"}
+                </h2>
+                {studioView && (
+                  <div className="ml-auto flex gap-2">
+                    <button
+                      onClick={() => navigator.clipboard.writeText(studioView.content)}
+                      className="text-xs border border-edge bg-surface/60 hover:bg-surface2 rounded-lg px-2.5 py-1 transition"
+                    >
+                      Copy
+                    </button>
+                    <button
+                      onClick={() =>
+                        saveNote({ id: "studio", role: "assistant", content: studioView.content })
+                      }
+                      className="text-xs border border-edge bg-surface/60 hover:bg-surface2 rounded-lg px-2.5 py-1 transition"
+                    >
+                      Save to notes
+                    </button>
+                  </div>
+                )}
+                <button
+                  onClick={() => setStudioOpen(false)}
+                  className="text-faint hover:text-ink text-sm transition"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto px-6 py-5">
+                {studioBusy && !studioView ? (
+                  <div className="flex items-center gap-2 text-sm text-muted">
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="ml-1">Generating…</span>
+                  </div>
+                ) : studioView ? (
+                  <div className="prose prose-invert prose-banyan prose-sm max-w-none">
+                    <ReactMarkdown>{studioView.content}</ReactMarkdown>
+                  </div>
+                ) : (
+                  <div className="text-center pt-20">
+                    <div className="text-accent text-2xl mb-3">✦</div>
+                    <p className="text-muted text-sm">
+                      Generate a study guide, FAQ, timeline, or briefing.
+                    </p>
+                    <p className="text-faint text-xs mt-1">
+                      Grounded in this notebook&apos;s sources, with citations.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

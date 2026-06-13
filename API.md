@@ -97,6 +97,29 @@ curl -X POST -H "Authorization: Bearer $BANYAN_KEY" -H "Content-Type: applicatio
 
 (Requires `ANTHROPIC_API_KEY` on the server; this is the only endpoint that calls Claude.)
 
+### Studio outputs
+
+Generate a grounded studio document from the notebook's sources. `kind` is one of
+`study_guide`, `faq`, `timeline`, `briefing`.
+
+```bash
+curl -X POST -H "Authorization: Bearer $BANYAN_KEY" -H "Content-Type: application/json" \
+  -d '{"kind": "study_guide"}' \
+  http://localhost:3000/api/v1/notebooks/NOTEBOOK_ID/studio
+```
+
+→ `201 { "id", "kind", "title", "content" (Markdown), "created_at" }`
+
+List previously generated outputs:
+
+```bash
+curl -H "Authorization: Bearer $BANYAN_KEY" http://localhost:3000/api/v1/notebooks/NOTEBOOK_ID/studio
+```
+
+→ `{ "outputs": [{ "id", "kind", "title", "content", "created_at" }] }`
+
+(Requires `ANTHROPIC_API_KEY` on the server — this endpoint calls Claude.)
+
 ### Export
 
 Everything — sources, full chat with citations, notes:

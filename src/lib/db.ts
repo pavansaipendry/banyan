@@ -51,6 +51,14 @@ CREATE TABLE IF NOT EXISTS api_keys (
   created_at TEXT DEFAULT (datetime('now')),
   last_used_at TEXT
 );
+CREATE TABLE IF NOT EXISTS studio_outputs (
+  id TEXT PRIMARY KEY,
+  notebook_id TEXT NOT NULL REFERENCES notebooks(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,            -- study_guide | faq | timeline | briefing
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS notes (
   id TEXT PRIMARY KEY,
   notebook_id TEXT NOT NULL REFERENCES notebooks(id) ON DELETE CASCADE,

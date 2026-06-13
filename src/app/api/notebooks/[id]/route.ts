@@ -19,7 +19,13 @@ export async function GET(_req: NextRequest, { params }: Params) {
   const notes = db
     .prepare(`SELECT * FROM notes WHERE notebook_id = ? ORDER BY created_at DESC`)
     .all(id);
-  return NextResponse.json({ notebook, sources, messages, notes });
+  const studio = db
+    .prepare(
+      `SELECT id, kind, title, content, created_at FROM studio_outputs
+       WHERE notebook_id = ? ORDER BY created_at DESC`
+    )
+    .all(id);
+  return NextResponse.json({ notebook, sources, messages, notes, studio });
 }
 
 export async function PATCH(req: NextRequest, { params }: Params) {

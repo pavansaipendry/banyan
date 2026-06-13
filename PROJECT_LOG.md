@@ -141,18 +141,33 @@ Gave Banyan a real visual identity (was a flat black dev-tool look).
 
 ---
 
-## 9. What's next — the roadmap
+## 9. Task 5 — Studio outputs (DONE & verified)
 
-Tracked as tasks; full detail in `ROADMAP.md`.
+Claude turns a notebook's whole corpus into polished, grounded documents — the multi-document synthesis NotebookLM is known for.
 
-- **Task 5 — Studio outputs.** Generate study guides, FAQs, briefing docs, timelines, and an interactive mind map from your sources.
-- **Task 6 — Audio Overview.** Claude writes a two-host podcast script + TTS, with **selectable voices, tone, and length** (NotebookLM can't customize this).
-
-**Recommended order:** studio outputs next, then audio to reach feature parity-plus.
+- **Four kinds:** study guide, FAQ, timeline, briefing. Each synthesizes across **all** the notebook's ready sources (balanced per-source char cap, not query-targeted top-K), grounded with inline `[n]` citations + a Sources legend.
+- **Persisted** in a `studio_outputs` table; generate once, revisit anytime.
+- **UI:** "✦ Studio" button in the notebook header opens a modal — generate buttons (with spinners), a list of saved outputs, and a Markdown viewer with Copy / Save to notes.
+- **Exports include them:** a `## Studio` section in Markdown, and a `studio` array in JSON.
+- **Public API:** `POST /api/v1/notebooks/[id]/studio { kind }` + `GET` to list; documented in `API.md`.
+- **Files:** `src/lib/studio.ts` (kinds + generation), `src/app/api/notebooks/[id]/studio/`, `src/app/api/v1/notebooks/[id]/studio/`, modal in the notebook page; `studio_outputs` table in `db.ts`; export wired in `src/lib/export.ts`.
+- **Verified end-to-end:** generated a study guide (21 inline citations) and a FAQ via both the internal and authed v1 endpoints; confirmed persistence, 400 on bad kind, 401 without key, and `## Studio` in the export.
+- **Fast-follow (not yet built):** interactive **mind map** — deferred because it needs a graph-viz layer; the four text outputs ship first.
 
 ---
 
-## 10. How to run it
+## 10. What's next — the roadmap
+
+Tracked as tasks; full detail in `ROADMAP.md`.
+
+- **Task 6 — Audio Overview.** Claude writes a two-host podcast script + TTS, with **selectable voices, tone, and length** (NotebookLM can't customize this). Needs a TTS provider — the first paid dependency beyond Claude.
+- **Studio mind map** (fast-follow to Task 5).
+
+**Recommended order:** mind map (cheap, finishes the studio set), then Audio Overview as the signature finale.
+
+---
+
+## 11. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone
