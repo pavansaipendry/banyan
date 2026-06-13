@@ -10,6 +10,7 @@ interface MessageRow {
 }
 interface NoteRow { id: string; title: string; content: string; created_at: string }
 interface StudioRow { id: string; kind: string; title: string; content: string; created_at: string }
+interface AudioRow { id: string; title: string; tone: string; length: string; turns: { speaker: string; text: string }[]; created_at: string }
 interface Citation { n: number; sourceId: string; sourceTitle: string; snippet: string }
 
 export interface NotebookExport {
@@ -18,6 +19,7 @@ export interface NotebookExport {
   messages: (Omit<MessageRow, "citations"> & { citations: Citation[] })[];
   notes: NoteRow[];
   studio: StudioRow[];
+  audio: AudioRow[];
   exported_at: string;
 }
 
@@ -44,12 +46,18 @@ export function exportNotebook(notebookId: string): NotebookExport | null {
   const studio = db
     .prepare(`SELECT id, kind, title, content, created_at FROM studio_outputs WHERE notebook_id = ? ORDER BY created_at ASC`)
     .all(notebookId) as StudioRow[];
-  return { notebook, sources, messages, notes, studio, exported_at: new Date().toISOString() };
+  const audio = (db
+    .prepare(`SELECT id, title, tone, length, script, created_at FROM audio_overviews WHERE notebook_id = ? ORDER BY created_at ASC`)
+    .all(notebookId) as (Omit<AudioRow, "turns"> & { script: string })[]).map((a) => {
+    const { script, ...rest } = a;
+    return { ...rest, turns: JSON.parse(script) as AudioRow["turns"] };
+  });
+  return { notebook, sources, messages, notes, studio, audio, exported_at: new Date().toISOString() };
 }
 
 // Citations survive export — the gap NotebookLM's copy-paste loses.
 export function exportMarkdown(data: NotebookExport): string {
-  const { notebook, sources, messages, notes, studio } = data;
+  const { notebook, sources, messages, notes, studio, audio } = data;
   const lines: string[] = [
     `# ${notebook.emoji} ${notebook.title}`,
     ``,
@@ -87,6 +95,14 @@ export function exportMarkdown(data: NotebookExport): string {
     lines.push(`## Studio`, ``);
     for (const s of studio) {
       lines.push(`### ${s.title}`, ``, s.content, ``);
+    }
+  }
+
+  if (audio.length) {
+    lines.push(`## Audio Overviews`, ``);
+    for (const a of audio) {
+      lines.push(`### ${a.title}`, ``, `_${a.tone} · ${a.length}_`, ``);
+      for (const t of a.turns) lines.push(`**${t.speaker}:** ${t.text}`, ``);
     }
   }
 

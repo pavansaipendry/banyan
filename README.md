@@ -34,8 +34,10 @@ Set `ANTHROPIC_MODEL=claude-haiku-4-5` in `.env.local` for a cheaper model (defa
   Markdown/JSON export with citations intact.
 - ✅ **Task 3 (done):** "Ask everything" — cross-notebook chat; citations carry which
   notebook each fact came from.
-- ⏳ **Next:** studio outputs (study guides / mind maps / timelines),
-  Audio Overview with selectable voices.
+- ✅ **Task 5 (done):** Studio outputs — study guide, FAQ, timeline, briefing (grounded, cited).
+- ✅ **Task 6 (done):** Audio Overview — two-host podcast script (Claude) voiced in-browser
+  (Web Speech API, free), with selectable tone, length, and voices.
+- 🎉 **All roadmap tasks complete.** Backlog: interactive mind map; optional paid TTS for MP3 export.
 
 ## How it works
 

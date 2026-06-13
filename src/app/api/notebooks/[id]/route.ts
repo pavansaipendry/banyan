@@ -25,7 +25,14 @@ export async function GET(_req: NextRequest, { params }: Params) {
        WHERE notebook_id = ? ORDER BY created_at DESC`
     )
     .all(id);
-  return NextResponse.json({ notebook, sources, messages, notes, studio });
+  const audio = db
+    .prepare(
+      `SELECT id, title, tone, length, script, created_at FROM audio_overviews
+       WHERE notebook_id = ? ORDER BY created_at DESC`
+    )
+    .all(id) as { script: string }[];
+  const audioParsed = audio.map((a) => ({ ...a, turns: JSON.parse(a.script) }));
+  return NextResponse.json({ notebook, sources, messages, notes, studio, audio: audioParsed });
 }
 
 export async function PATCH(req: NextRequest, { params }: Params) {

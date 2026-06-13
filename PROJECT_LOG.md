@@ -64,7 +64,7 @@ NotebookLM has ~12M monthly active users, which proves the demand is real. The s
 | Isolated notebooks | No cross-notebook querying | Global "ask everything" across all notebooks | ✅ |
 | No public API | Web UI only; people scrape it | Documented REST API | ✅ |
 | Weak export | Copy-paste loses citations | One-click Markdown/JSON export | ✅ |
-| Fixed audio voices | Same two voices | Selectable voices, tone, length | ⏳ Task 6 |
+| Fixed audio voices | Same two voices | Selectable voices, tone, length | ✅ |
 
 ---
 
@@ -156,18 +156,34 @@ Claude turns a notebook's whole corpus into polished, grounded documents — the
 
 ---
 
-## 10. What's next — the roadmap
+## 10. Task 6 — Audio Overview (DONE & verified)
 
-Tracked as tasks; full detail in `ROADMAP.md`.
+The signature NotebookLM feature — a two-host podcast — but **customizable** (tone, length, voices), which NotebookLM can't do, and at **zero cost**.
 
-- **Task 6 — Audio Overview.** Claude writes a two-host podcast script + TTS, with **selectable voices, tone, and length** (NotebookLM can't customize this). Needs a TTS provider — the first paid dependency beyond Claude.
-- **Studio mind map** (fast-follow to Task 5).
+- **Script (Claude, server):** two hosts **Maya** & **Leo** discuss the notebook's whole corpus as natural spoken dialogue (strictly grounded, no invented facts, no citation markers). Returns JSON `{title, turns:[{speaker, text}]}`; tolerant parser handles fenced/prose-wrapped JSON.
+- **Selectable:** 4 **tones** (conversational / energetic / formal / deep-dive) × 3 **lengths** (short ~2m / medium ~5m / long ~10m).
+- **Voicing (browser, free):** Web Speech API — **no TTS provider, no API key, no cost** (chosen by Pavan to keep the zero-cost posture). The player picks an OS voice per host, plus speed/pitch controls, play/pause/stop, and a live-highlighted transcript (click any line to start there). Trade-off: live playback only, no MP3 export.
+- **Persisted** in `audio_overviews` (script stored as JSON); included in notebook GET and in **exports** (a `## Audio Overviews` transcript section).
+- **Public API:** `POST /api/v1/notebooks/[id]/audio { tone, length }` + `GET`; returns the script (TTS is client-side). Documented in `API.md`.
+- **Files:** `src/lib/audio.ts`, `src/lib/corpus.ts` (shared whole-notebook gatherer, also now used by studio), `src/components/AudioOverview.tsx` (player), routes under `src/app/api/notebooks/[id]/audio/` and `src/app/api/v1/notebooks/[id]/audio/`; `audio_overviews` table.
+- **Verified end-to-end:** generated overviews via internal + authed v1 endpoints (12- and 11-turn scripts, two speakers, grounded); 400 on bad params, 401 without key, persistence confirmed, `## Audio Overviews` in export. _Browser playback (Web Speech API) is client-side — verify by pressing Play in the UI._
 
-**Recommended order:** mind map (cheap, finishes the studio set), then Audio Overview as the signature finale.
+🎉 **All six roadmap tasks are done.** Banyan matches NotebookLM's strengths (grounded chat, studio outputs, audio overview) and beats it on every documented weakness (no source cap, web search, cross-notebook, public API, full export, customizable audio).
 
 ---
 
-## 11. How to run it
+## 11. What's next — backlog
+
+Tracked as tasks; full detail in `ROADMAP.md`.
+
+- **Studio mind map** — the one deferred sub-feature (needs a graph-viz layer).
+- **Polish / hardening** ideas: PDF upload via the public API, source re-processing, auth on the internal `/api/*` routes if deployed, optional paid TTS for downloadable MP3s.
+
+The core product is feature-complete; remaining items are enhancements.
+
+---
+
+## 12. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone

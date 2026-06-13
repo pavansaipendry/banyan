@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import Logo from "@/components/Logo";
+import AudioOverview, { type Overview } from "@/components/AudioOverview";
 
 interface Source {
   id: string;
@@ -76,6 +77,8 @@ export default function NotebookPage({
   const [studioOpen, setStudioOpen] = useState(false);
   const [studioBusy, setStudioBusy] = useState<string | null>(null);
   const [studioView, setStudioView] = useState<StudioOutput | null>(null);
+  const [audio, setAudio] = useState<Overview[]>([]);
+  const [audioOpen, setAudioOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -87,6 +90,7 @@ export default function NotebookPage({
     setSources(data.sources);
     setNotes(data.notes);
     setStudio(data.studio ?? []);
+    setAudio(data.audio ?? []);
     setMessages(
       data.messages.map((m: Message & { citations: string | null }) => ({
         ...m,
@@ -298,6 +302,12 @@ export default function NotebookPage({
         <span className="text-edge2">/</span>
         <h1 className="font-medium truncate text-ink">{title || "…"}</h1>
         <div className="ml-auto flex gap-2">
+          <button
+            onClick={() => setAudioOpen(true)}
+            className="text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
+          >
+            🎧 Audio{audio.length ? ` · ${audio.length}` : ""}
+          </button>
           <button
             onClick={() => setStudioOpen(true)}
             className="text-xs border border-edge2 bg-accent/10 text-ink hover:bg-accent/15 hover:border-accent/30 rounded-lg px-3 py-1.5 transition"
@@ -658,6 +668,17 @@ export default function NotebookPage({
           </div>
         </aside>
       </div>
+
+      {/* Audio Overview modal */}
+      {audioOpen && (
+        <AudioOverview
+          notebookId={id}
+          overviews={audio}
+          hasSources={sources.length > 0}
+          onChange={load}
+          onClose={() => setAudioOpen(false)}
+        />
+      )}
 
       {/* Studio modal */}
       {studioOpen && (

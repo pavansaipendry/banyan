@@ -59,6 +59,15 @@ CREATE TABLE IF NOT EXISTS studio_outputs (
   content TEXT NOT NULL,
   created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS audio_overviews (
+  id TEXT PRIMARY KEY,
+  notebook_id TEXT NOT NULL REFERENCES notebooks(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  tone TEXT NOT NULL,
+  length TEXT NOT NULL,
+  script TEXT NOT NULL,          -- JSON: [{ speaker, text }]
+  created_at TEXT DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS notes (
   id TEXT PRIMARY KEY,
   notebook_id TEXT NOT NULL REFERENCES notebooks(id) ON DELETE CASCADE,

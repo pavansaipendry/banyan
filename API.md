@@ -120,6 +120,25 @@ curl -H "Authorization: Bearer $BANYAN_KEY" http://localhost:3000/api/v1/noteboo
 
 (Requires `ANTHROPIC_API_KEY` on the server — this endpoint calls Claude.)
 
+### Audio Overview
+
+Generate a two-host podcast **script** from the notebook's sources. `tone` is one of
+`conversational`, `energetic`, `formal`, `deepdive`; `length` is `short`, `medium`, or
+`long`. (Text-to-speech is rendered in the browser via the Web Speech API — the API
+returns the script, not an audio file.)
+
+```bash
+curl -X POST -H "Authorization: Bearer $BANYAN_KEY" -H "Content-Type: application/json" \
+  -d '{"tone": "conversational", "length": "medium"}' \
+  http://localhost:3000/api/v1/notebooks/NOTEBOOK_ID/audio
+```
+
+→ `201 { "id", "title", "tone", "length", "turns": [{ "speaker", "text" }], "created_at" }`
+
+List previously generated overviews: `GET /api/v1/notebooks/NOTEBOOK_ID/audio`.
+
+(Requires `ANTHROPIC_API_KEY` on the server — this endpoint calls Claude.)
+
 ### Export
 
 Everything — sources, full chat with citations, notes:
