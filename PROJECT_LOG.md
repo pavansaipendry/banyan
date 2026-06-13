@@ -214,7 +214,7 @@ Modernized the retrieval core to the research-backed recipe (hybrid + rerank is 
 - **Multi-hop retrieval (DONE):** `src/lib/multihop.ts` — iterative/self-ask. Retrieve hop-1 → cheap Haiku planner says ENOUGH or emits a follow-up query for the missing bridge fact → hop-2 → merge+rerank against the original query, **reserving the final slot for the bridge chunk** so rerank can't drop it. Adaptive (single-hop pays one planner call). Wired into chat/ask/query; `BANYAN_MULTIHOP=off` to disable. Note: the first naive version *regressed* (rerank displaced already-found golds) — the reserve-a-slot fix made it a win.
 - **Real benchmark (`GET /api/benchmark`, HotpotQA distractor, official EM/F1, batchable via offset):**
   - 100-Q (Haiku gen): vector-only EM 46% / both-gold 64% → full pipeline EM 54% / both-gold 74% (true acc ~67%). Error split: ~13% verbose-but-right (eval artifact), ~18% retrieval miss, ~15% reasoning miss.
-  - +Multi-hop (n=30): retrieval misses 8→3, both-gold 73%→90%, EM 50→53, F1 0.65→0.73; remaining errors shift to reasoning (fix = stronger model).
+  - +Multi-hop (100-Q): TRUE acc 67%→76%, EM 51%→61%, F1 0.66→0.73, both-gold 75%→82%, retrieval-miss 17→12 AND reasoning-miss 16→12. Multi-hop is what converted the retrieval gains into answers.
   - **Honest take:** ~67% true accuracy with the *cheap* model is okay-not-great; clear path up: LLM-judge eval (reveals true score), Opus for reasoning, multi-hop (done) for retrieval.
 - **Deferred (cheap follow-ups):** LLM-judge scoring in the benchmark, contextual retrieval (adds ingest cost), chunk-size→~512.
 
