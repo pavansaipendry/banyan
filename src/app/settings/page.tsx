@@ -3,9 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import ModelSelector from "@/components/ModelSelector";
 import { getModel, setStoredModel } from "@/lib/clientModel";
-import { MODELS, type ModelId } from "@/lib/pricing";
+import { MODELS, modelsByProvider, type ModelId } from "@/lib/pricing";
 
 interface Row {
   model?: string;
@@ -69,30 +68,40 @@ export default function SettingsPage() {
         {/* Model */}
         <section className="mb-10">
           <h2 className="text-sm font-medium text-ink mb-1">Model</h2>
-          <p className="text-xs text-faint mb-3">
+          <p className="text-xs text-faint mb-4">
             You&apos;re billed per token for the model you use — the tools themselves are free.
-            Pick a frontier model for the best answers, or a cheaper one to save.
+            Claude runs natively; every other provider routes through OpenRouter
+            (set <code className="text-accent/80">OPENROUTER_API_KEY</code>). Prices marked
+            <span className="text-faint"> ~</span> are estimates — OpenRouter bills the real cost.
           </p>
-          <div className="grid sm:grid-cols-3 gap-3">
-            {(Object.keys(MODELS) as ModelId[]).map((id) => (
-              <button
-                key={id}
-                onClick={() => changeModel(id)}
-                className={`text-left rounded-xl p-4 border transition ${
-                  model === id
-                    ? "border-accent/50 bg-surface2"
-                    : "border-edge bg-surface hover:border-edge2"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-ink">{MODELS[id].label}</span>
-                  {model === id && <span className="text-[10px] text-accent">● Active</span>}
+          <div className="space-y-5">
+            {modelsByProvider().map((g) => (
+              <div key={g.provider}>
+                <div className="text-[10px] uppercase tracking-wider text-faint mb-2">{g.provider}</div>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {g.ids.map((id) => (
+                    <button
+                      key={id}
+                      onClick={() => changeModel(id)}
+                      className={`text-left rounded-xl p-4 border transition ${
+                        model === id
+                          ? "border-accent/50 bg-surface2"
+                          : "border-edge bg-surface hover:border-edge2"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium text-ink">{MODELS[id].label}</span>
+                        {model === id && <span className="text-[10px] text-accent">● Active</span>}
+                      </div>
+                      <div className="text-[11px] text-muted mt-0.5">{MODELS[id].tier}</div>
+                      <div className="text-[10px] text-faint mt-2">
+                        {MODELS[id].approx ? "~" : ""}${MODELS[id].inPrice}/M in ·{" "}
+                        {MODELS[id].approx ? "~" : ""}${MODELS[id].outPrice}/M out
+                      </div>
+                    </button>
+                  ))}
                 </div>
-                <div className="text-[11px] text-muted mt-0.5">{MODELS[id].tier} · {MODELS[id].blurb}</div>
-                <div className="text-[10px] text-faint mt-2">
-                  ${MODELS[id].inPrice}/M in · ${MODELS[id].outPrice}/M out
-                </div>
-              </button>
+              </div>
             ))}
           </div>
         </section>

@@ -1,9 +1,8 @@
 "use client";
 
-import { MODELS, MODEL_IDS, type ModelId } from "@/lib/pricing";
+import { MODELS, modelsByProvider, type ModelId } from "@/lib/pricing";
 
-// Compact model picker. Frontier (Opus) → cheap (Haiku); cost shown so users
-// know what they're spending on.
+// Compact model picker, grouped by provider. You're billed per token used.
 export default function ModelSelector({
   value,
   onChange,
@@ -17,13 +16,17 @@ export default function ModelSelector({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as ModelId)}
-      title="Model — you're billed per token used"
-      className={`bg-surface border border-edge rounded-lg px-2.5 py-2 text-xs text-muted outline-none focus:border-accent/40 cursor-pointer ${className}`}
+      title="Model — billed per token used"
+      className={`bg-surface border border-edge rounded-lg px-2.5 py-2 text-xs text-muted outline-none focus:border-accent/40 cursor-pointer max-w-[11rem] ${className}`}
     >
-      {MODEL_IDS.map((id) => (
-        <option key={id} value={id}>
-          {MODELS[id].label} · {MODELS[id].tier}
-        </option>
+      {modelsByProvider().map((g) => (
+        <optgroup key={g.provider} label={g.provider}>
+          {g.ids.map((id) => (
+            <option key={id} value={id}>
+              {MODELS[id].label} · {MODELS[id].tier}
+            </option>
+          ))}
+        </optgroup>
       ))}
     </select>
   );

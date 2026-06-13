@@ -188,15 +188,28 @@ Turned Banyan from a single-screen tool into a product with a front door and a p
 
 ---
 
-## 12. What's next — backlog
+## 12. Multi-model support via OpenRouter (DONE & verified)
+
+Banyan is no longer Claude-only — it can use most models on the market.
+
+- **Decision (Pavan):** OpenRouter — one key (`OPENROUTER_API_KEY`) unlocks Claude, GPT, Gemini, Llama, Mistral, DeepSeek, Grok, etc., via an OpenAI-compatible API, and OpenRouter returns the **real cost per call** so billing stays exact.
+- **`src/lib/llm.ts`** — provider-agnostic layer (`llmGenerate` / `llmStream` → unified `{text, usage}`). **Routing:** Claude models run on the **native Anthropic SDK** when no OpenRouter key is set (keeps adaptive thinking + works with the existing key); Claude + everything else route through **OpenRouter** (`openai` SDK at `openrouter.ai/api/v1`) once `OPENROUTER_API_KEY` is present. Non-Claude models without the key fail with a clear "add OPENROUTER_API_KEY" error (no crash).
+- **All Claude call sites refactored** onto `llm.ts`: chat + ask (streaming), query + studio + audio (non-streaming). `recordUsage` now takes the **real cost** from OpenRouter when available, else computes from the table.
+- **Catalog** (`src/lib/pricing.ts`): Claude (native) + a curated cross-provider set (GPT-5.1, Gemini 2.5 Pro/Flash, Llama 3.3, DeepSeek V3, Mistral Large, Grok 3). Non-Anthropic prices are flagged `~approx` (OpenRouter bills actual). Model picker is grouped by provider; `/settings` lists them all.
+- **Verified:** native Claude chat still records usage/cost; a non-Claude model without the key returns the graceful error; typecheck + all routes 200. _The OpenRouter happy path needs a key to test live — couldn't verify here._
+
+---
+
+## 13. What's next — backlog
 
 - **Wire real auth** (Google OAuth + email) and real per-user billing/metering when ready — the UI shell and usage ledger are in place.
+- **Confirm non-Claude prices/IDs** against openrouter.ai/models (billing uses OpenRouter's real cost regardless, so this is display-only).
 - **Studio mind map** — the one deferred sub-feature (needs a graph-viz layer).
 - **Polish / hardening:** PDF upload via the public API, source re-processing, auth on the internal `/api/*` routes if deployed, optional paid TTS for downloadable MP3s.
 
 ---
 
-## 13. How to run it
+## 14. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone

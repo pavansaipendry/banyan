@@ -95,7 +95,7 @@ curl -X POST -H "Authorization: Bearer $BANYAN_KEY" -H "Content-Type: applicatio
 
 → `{ "answer": "…with inline [1] citations…", "citations": [{ "n", "sourceId", "sourceTitle", "snippet" }] }`
 
-(Requires `ANTHROPIC_API_KEY` on the server; this is the only endpoint that calls Claude.)
+**Choosing a model:** any endpoint that calls an LLM (`query`, `studio`, `audio`, and the chat/ask routes) accepts an optional `"model"` field. Claude models (`claude-opus-4-8`, `claude-sonnet-4-6`, `claude-haiku-4-5`) run natively on `ANTHROPIC_API_KEY`. Any other model (e.g. `openai/gpt-5.1`, `google/gemini-2.5-pro`, `meta-llama/llama-3.3-70b-instruct`) routes through **OpenRouter** and requires `OPENROUTER_API_KEY`. Omit `model` to use the default (`claude-opus-4-8`).
 
 ### Studio outputs
 

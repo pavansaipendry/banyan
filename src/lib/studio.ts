@@ -1,8 +1,8 @@
 import db, { newId } from "./db";
-import { anthropic } from "./claude";
 import { gatherNotebookSources } from "./corpus";
-import { DEFAULT_MODEL, thinkingFor, type ModelId } from "./pricing";
+import { DEFAULT_MODEL, type ModelId } from "./pricing";
 import { recordUsage } from "./usage";
+import { llmGenerate } from "./llm";
 
 // Studio outputs synthesize across a notebook's *entire* corpus (not a
 // query-targeted top-K like chat), so we gather all ready chunks per source.
@@ -57,24 +57,20 @@ export async function generateStudio(
 SOURCES:
 ${sourceBlock}`;
 
-  const res = await anthropic.messages.create({
+  const { text, usage } = await llmGenerate({
     model,
-    max_tokens: 4096,
-    ...thinkingFor(model),
     system,
     messages: [{ role: "user", content: cfg.instruction }],
   });
-  let content = res.content
-    .filter((b) => b.type === "text")
-    .map((b) => b.text)
-    .join("");
+  let content = text;
 
   recordUsage({
     notebookId,
     model,
     feature: "studio",
-    inputTokens: res.usage.input_tokens,
-    outputTokens: res.usage.output_tokens,
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    costUsd: usage.costUsd,
   });
 
   // Append a sources legend so the inline [n] markers are meaningful in the

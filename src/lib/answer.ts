@@ -1,7 +1,8 @@
 import { retrieve, retrieveAll, type RetrievedChunk } from "./retrieval";
-import { anthropic, buildGroundedSystem } from "./claude";
-import { DEFAULT_MODEL, thinkingFor, type ModelId } from "./pricing";
+import { buildGroundedSystem } from "./claude";
+import { DEFAULT_MODEL, type ModelId } from "./pricing";
 import { recordUsage } from "./usage";
+import { llmGenerate } from "./llm";
 
 export interface AnswerCitation {
   n: number;
@@ -52,24 +53,19 @@ export async function answerQuestion(
   }
   const citations = toCitations(chunks);
 
-  const res = await anthropic.messages.create({
+  const { text: answer, usage } = await llmGenerate({
     model,
-    max_tokens: 4096,
-    ...thinkingFor(model),
     system: buildGroundedSystem(chunks),
     messages: [{ role: "user", content: question }],
   });
-  const answer = res.content
-    .filter((b) => b.type === "text")
-    .map((b) => b.text)
-    .join("");
 
   recordUsage({
     notebookId,
     model,
     feature: notebookId ? "query" : "ask",
-    inputTokens: res.usage.input_tokens,
-    outputTokens: res.usage.output_tokens,
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    costUsd: usage.costUsd,
   });
 
   return { answer, citations: citedOnly(answer, citations) };

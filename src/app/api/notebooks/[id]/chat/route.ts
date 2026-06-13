@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
 import db, { newId } from "@/lib/db";
 import { retrieve } from "@/lib/retrieval";
-import { anthropic, buildGroundedSystem } from "@/lib/claude";
-import { resolveModel, thinkingFor } from "@/lib/pricing";
+import { buildGroundedSystem } from "@/lib/claude";
+import { resolveModel } from "@/lib/pricing";
 import { recordUsage } from "@/lib/usage";
+import { llmStream } from "@/lib/llm";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -53,10 +54,8 @@ export async function POST(req: NextRequest, { params }: Params) {
             "I don't have any sources to ground an answer in yet. Add a PDF, URL, or pasted text to this notebook first.";
           controller.enqueue(sse("text", { delta: full }));
         } else {
-          const claudeStream = anthropic.messages.stream({
+          const ls = llmStream({
             model,
-            max_tokens: 4096,
-            ...thinkingFor(model),
             system: buildGroundedSystem(chunks),
             messages: [
               ...history.map((m) => ({
@@ -66,22 +65,18 @@ export async function POST(req: NextRequest, { params }: Params) {
               { role: "user" as const, content: message },
             ],
           });
-          for await (const event of claudeStream) {
-            if (
-              event.type === "content_block_delta" &&
-              event.delta.type === "text_delta"
-            ) {
-              full += event.delta.text;
-              controller.enqueue(sse("text", { delta: event.delta.text }));
-            }
+          for await (const delta of ls.stream) {
+            full += delta;
+            controller.enqueue(sse("text", { delta }));
           }
-          const finalMsg = await claudeStream.finalMessage();
+          const u = ls.getUsage();
           recordUsage({
             notebookId,
             model,
             feature: "chat",
-            inputTokens: finalMsg.usage.input_tokens,
-            outputTokens: finalMsg.usage.output_tokens,
+            inputTokens: u.inputTokens,
+            outputTokens: u.outputTokens,
+            costUsd: u.costUsd,
           });
         }
         // persist only citations actually referenced in the answer

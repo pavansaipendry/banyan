@@ -1,8 +1,8 @@
 import db, { newId } from "./db";
-import { anthropic } from "./claude";
 import { gatherNotebookSources } from "./corpus";
-import { DEFAULT_MODEL, thinkingFor, type ModelId } from "./pricing";
+import { DEFAULT_MODEL, type ModelId } from "./pricing";
 import { recordUsage } from "./usage";
+import { llmGenerate } from "./llm";
 
 // Two fixed host personas; the browser maps each to a chosen voice.
 export const HOST_A = "Maya";
@@ -82,25 +82,21 @@ Return ONLY a JSON object, no other text:
 SOURCES:
 ${sourceBlock}`;
 
-  const res = await anthropic.messages.create({
+  const { text: raw, usage } = await llmGenerate({
     model,
-    max_tokens: 8192,
-    ...thinkingFor(model),
+    maxTokens: 8192,
     system,
     messages: [{ role: "user", content: "Write the Audio Overview script now." }],
   });
-  const raw = res.content
-    .filter((b) => b.type === "text")
-    .map((b) => b.text)
-    .join("");
   const { title, turns } = parseScript(raw);
 
   recordUsage({
     notebookId,
     model,
     feature: "audio",
-    inputTokens: res.usage.input_tokens,
-    outputTokens: res.usage.output_tokens,
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    costUsd: usage.costUsd,
   });
 
   const id = newId();

@@ -11,8 +11,9 @@ export function recordUsage(opts: {
   feature: Feature;
   inputTokens: number;
   outputTokens: number;
+  costUsd?: number; // real cost from OpenRouter; otherwise computed from the table
 }): void {
-  const cost = costUsd(opts.model, opts.inputTokens, opts.outputTokens);
+  const cost = opts.costUsd ?? costUsd(opts.model, opts.inputTokens, opts.outputTokens);
   db.prepare(
     `INSERT INTO usage (id, notebook_id, model, feature, input_tokens, output_tokens, cost_usd)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
