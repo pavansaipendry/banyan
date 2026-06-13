@@ -47,7 +47,7 @@ NotebookLM has ~12M monthly active users, which proves the demand is real. The s
    - **LLM:** Claude (Anthropic) — best for grounded Q&A with citations.
    - **Stack:** Next.js full-stack (one TypeScript codebase, deploys free like your portfolio).
 5. **Researched NotebookLM's weaknesses** (Reddit + reviews, 2025–2026) so we'd know exactly where to aim. That research is the foundation of the roadmap.
-6. **Named it Banyan** (was "OpenNotebook") and gave it a real visual identity — organic & warm.
+6. **Named it Banyan** (was "OpenNotebook") and gave it a real visual identity — monochrome "quiet luxury" (after a first attempt at organic/warm that read cheap).
 
 ---
 
@@ -128,16 +128,16 @@ This completes the **differentiator trio**: web search · public API · cross-no
 
 ---
 
-## 8. Frontend redesign — "organic & warm" (DONE & verified)
+## 8. Frontend redesign — "monochrome quiet luxury" (DONE & verified)
 
-Gave Banyan a real visual identity (was a flat black dev-tool look).
+Gave Banyan a real visual identity. First tried "organic & warm" (green + amber/gold) — Pavan found it cheap-looking, so we pivoted to **monochrome**.
 
-- **Design direction:** organic & warm — deep charcoal-green canvas, amber/gold primary accent, leaf-green for the global/cross-notebook surfaces. (Chosen by Pavan from 3 options.)
-- **Token system** in `globals.css` (`--color-canvas/surface/edge/ink/amber/leaf…`), layered surfaces, radial-glow background, custom scrollbars, amber selection.
-- **Motion (CSS-only, no new deps):** fade-up/pop entrance, streaming typing-dots, shimmer skeleton, glassmorphism headers/footers; honors `prefers-reduced-motion`.
-- **Brand:** `src/components/Logo.tsx` (canopy + aerial-roots glyph) + `src/app/icon.svg` favicon (default Next favicon removed).
-- **Pages:** home (hero + gradient wordmark, elevated notebook cards, polished empty state, copy-to-clipboard API keys), notebook workspace (glass header, source tiles + status pills, assistant avatar + streaming indicator, accent citation chips), ask-everything (distinct green identity, notebook-path chips).
-- **Verified:** fresh Turbopack build serves the new tokens (`--color-canvas`, `--color-leaf`×16, `typing-dot`, `fade-up`, `prose-banyan`); all routes 200; old palette gone. _Note: a stale dev-server cache initially served the old CSS — fixed by killing the pre-redesign server, clearing `.next`, and restarting._
+- **Final direction:** monochrome quiet-luxury (Linear/Vercel) — true-neutral near-black base (`#08090b`, no green tint), **white as the only accent**, hairline borders, restrained grayscale. Chosen by Pavan after rejecting the green/gold v1.
+- **Token system** in `globals.css`: `--color-canvas/bark/surface/edge/ink/muted/faint` + `accent` (white) and `accent2` (soft neutral). Subtle white radial glow, neutral scrollbars/selection, glassmorphism headers/footers.
+- **Motion (CSS-only, no new deps):** fade-up/pop entrance, streaming typing-dots, shimmer skeleton; honors `prefers-reduced-motion`.
+- **Brand:** `src/components/Logo.tsx` (canopy + aerial-roots glyph, `currentColor`) + monochrome `src/app/icon.svg` favicon (default Next favicon removed). Colorful 🌳 emojis replaced by the logo glyph.
+- **Pages:** home (logo + solid wordmark, elevated notebook cards, polished empty state, copy-to-clipboard API keys), notebook workspace (glass header, source tiles + status pills, assistant avatar + streaming indicator, white citation chips), ask-everything (monochrome global identity, notebook-path chips).
+- **Verified:** fresh Turbopack build serves the monochrome tokens; old palette fully gone; all routes 200. _Gotcha (twice now): a long-running dev server serves **stale CSS** after big token edits — kill it, `rm -rf .next`, restart, and re-check the compiled CSS. See [[banyan-dev-server-cache]]._
 
 ---
 
