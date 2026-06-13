@@ -95,21 +95,32 @@ A working, source-grounded research app. Verified end-to-end: ingested a real do
 
 ---
 
-## 5. What we're about to do — the roadmap
+## 5. Task 2 — Web search as a source (DONE & verified)
+
+The #1 thing NotebookLM users wish they had. There is also **no source cap** anywhere in the code — that half of the task was already true by construction.
+
+- **"🔍 Discover sources"** button in the sources panel: type a query, get web results (title, domain, snippet), and one-click **＋ Add** any of them. The panel stays open so you can add several; already-added results show "✓ Added".
+- **Provenance is preserved**: ingested results are `url`-type sources with `origin` = the page URL, flowing through the same chunk → embed → cite pipeline.
+- **Zero cost**: search uses DuckDuckGo's HTML endpoint (no API key), parsed with cheerio. Ads are filtered; DDG redirect links are resolved to the real target URL.
+- **Files**: `src/lib/websearch.ts` (search + parsing), `src/app/api/search/route.ts` (`GET /api/search?q=`), UI in `src/app/notebook/[id]/page.tsx`.
+- **Verified end-to-end**: searched live, ingested a result via the API, confirmed it chunked/embedded with correct provenance (`status: ready`).
+
+---
+
+## 6. What's next — the roadmap
 
 Tracked as tasks; full detail in `ROADMAP.md`.
 
-- **Task 2 — Web search as a source + no source cap** _(next, highest-impact)._ The #1 thing NotebookLM users wish they had. Search the web, preview results, one-click ingest with provenance.
 - **Task 3 — Cross-notebook search.** A global "ask everything across all my notebooks" mode; citations carry which notebook they came from.
 - **Task 4 — Public REST API + full export.** API-key auth for upload/query/export; one-click Markdown/JSON export of notes, chats, and citations.
 - **Task 5 — Studio outputs.** Generate study guides, FAQs, briefing docs, timelines, and an interactive mind map from your sources.
 - **Task 6 — Audio Overview.** Claude writes a two-host podcast script + TTS, with **selectable voices, tone, and length** (NotebookLM can't customize this).
 
-**Recommended order:** Task 2 first (biggest competitive win), then Task 4 (API — hard for Google to match), then the studio outputs and audio to reach feature parity-plus.
+**Recommended order:** Task 4 next (API — hard for Google to match), then the studio outputs and audio to reach feature parity-plus.
 
 ---
 
-## 6. How to run it
+## 7. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone

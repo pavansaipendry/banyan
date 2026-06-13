@@ -29,6 +29,11 @@ interface Note {
   title: string;
   content: string;
 }
+interface SearchResult {
+  title: string;
+  url: string;
+  snippet: string;
+}
 
 export default function NotebookPage({
   params,
@@ -42,10 +47,13 @@ export default function NotebookPage({
   const [notes, setNotes] = useState<Note[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [adding, setAdding] = useState<"url" | "text" | null>(null);
+  const [adding, setAdding] = useState<"url" | "text" | "discover" | null>(null);
   const [addValue, setAddValue] = useState("");
   const [ingesting, setIngesting] = useState(false);
   const [error, setError] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [ingestingUrl, setIngestingUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -96,6 +104,46 @@ export default function NotebookPage({
       setError(e instanceof Error ? e.message : "ingestion failed");
     } finally {
       setIngesting(false);
+    }
+  }
+
+  async function searchSources() {
+    const q = addValue.trim();
+    if (!q || searching) return;
+    setSearching(true);
+    setError("");
+    setSearchResults(null);
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "search failed");
+      setSearchResults(data.results);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "search failed");
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  // Unlike addSource, keeps the panel open so several results can be added.
+  async function addSearchResult(r: SearchResult) {
+    setIngestingUrl(r.url);
+    setError("");
+    try {
+      const res = await fetch(`/api/notebooks/${id}/sources`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: r.url, title: r.title }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "ingestion failed");
+      }
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ingestion failed");
+    } finally {
+      setIngestingUrl(null);
     }
   }
 
@@ -218,6 +266,16 @@ export default function NotebookPage({
                 Text
               </button>
             </div>
+            <button
+              onClick={() => {
+                setAdding("discover");
+                setAddValue("");
+                setSearchResults(null);
+              }}
+              className="mt-2 w-full text-xs bg-neutral-800 hover:bg-neutral-700 rounded-md py-1.5"
+            >
+              🔍 Discover sources
+            </button>
             <input
               ref={fileRef}
               type="file"
@@ -232,7 +290,74 @@ export default function NotebookPage({
                 e.target.value = "";
               }}
             />
-            {adding && (
+            {adding === "discover" && (
+              <div className="mt-3 space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    autoFocus
+                    value={addValue}
+                    onChange={(e) => setAddValue(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && searchSources()}
+                    placeholder="Search the web…"
+                    className="flex-1 min-w-0 bg-neutral-900 border border-neutral-700 rounded-md px-2 py-1.5 text-xs outline-none"
+                  />
+                  <button
+                    disabled={searching || !addValue.trim()}
+                    onClick={searchSources}
+                    className="text-xs bg-white text-black rounded-md px-3 py-1.5 font-medium disabled:opacity-50"
+                  >
+                    {searching ? "…" : "Search"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAdding(null);
+                      setSearchResults(null);
+                    }}
+                    className="text-xs text-neutral-400"
+                  >
+                    ✕
+                  </button>
+                </div>
+                {searchResults && (
+                  <div className="max-h-64 overflow-y-auto space-y-1.5">
+                    {searchResults.map((r) => {
+                      const added = sources.some((s) => s.origin === r.url);
+                      return (
+                        <div
+                          key={r.url}
+                          className="bg-neutral-900 border border-neutral-800 rounded-md p-2"
+                        >
+                          <div className="text-xs leading-snug line-clamp-2">{r.title}</div>
+                          <div className="text-[10px] text-neutral-500 truncate mt-0.5">
+                            {new URL(r.url).hostname}
+                          </div>
+                          {r.snippet && (
+                            <div className="text-[10px] text-neutral-400 line-clamp-2 mt-1">
+                              {r.snippet}
+                            </div>
+                          )}
+                          <button
+                            disabled={added || ingestingUrl !== null}
+                            onClick={() => addSearchResult(r)}
+                            className="mt-1.5 text-[11px] text-neutral-300 bg-neutral-800 hover:bg-neutral-700 rounded px-2 py-0.5 disabled:opacity-50"
+                          >
+                            {added
+                              ? "✓ Added"
+                              : ingestingUrl === r.url
+                                ? "Ingesting…"
+                                : "＋ Add"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {searchResults.length === 0 && (
+                      <p className="text-xs text-neutral-600 px-1 py-2">No results.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {adding && adding !== "discover" && (
               <div className="mt-3 space-y-2">
                 {adding === "url" ? (
                   <input
