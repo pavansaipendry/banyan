@@ -33,6 +33,22 @@ export const IconSearch = ({ className = "w-4 h-4" }: P) => (
   </svg>
 );
 
+export const IconLayers = ({ className = "w-4 h-4" }: P) => (
+  <svg {...base(className)} aria-hidden>
+    <path d="M12 3l9 5-9 5-9-5 9-5z" />
+    <path d="M3 13l9 5 9-5" />
+  </svg>
+);
+
+export const IconChart = ({ className = "w-4 h-4" }: P) => (
+  <svg {...base(className)} aria-hidden>
+    <path d="M4 20V10" />
+    <path d="M10 20V4" />
+    <path d="M16 20v-7" />
+    <path d="M3 20h18" />
+  </svg>
+);
+
 export const IconFile = ({ className = "w-4 h-4" }: P) => (
   <svg {...base(className)} aria-hidden>
     <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />

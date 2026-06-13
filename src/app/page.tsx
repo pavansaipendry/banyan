@@ -6,14 +6,27 @@ import Lenis from "lenis";
 import Logo from "@/components/Logo";
 import {
   IconSearch, IconLink, IconSparkle, IconHeadphones, IconKey, IconClock,
+  IconLayers, IconChart, IconDownload,
 } from "@/components/Icons";
+import evals from "./evals/results.json";
+
+// Headline accuracy per model, pulled live from the committed eval snapshot so
+// the landing page can never drift from /evals.
+const BENCH = (evals.results ?? []).map((r) => ({
+  label: r.label,
+  acc: r.trueAccPct,
+  ttft: r.ttftMs?.avg,
+}));
 
 const FEATURES = [
-  { Icon: IconLink, title: "Grounded, always cited", body: "Every answer is built only from your sources, with inline citations back to the exact passage. Claude refuses to invent — if it isn't in your documents, it says so." },
-  { Icon: IconSearch, title: "Discover sources from the web", body: "NotebookLM can only read what you upload. Banyan searches the web, previews results, and ingests any of them with one click — provenance kept." },
+  { Icon: IconLink, title: "Grounded, always cited", body: "Every answer is built only from your sources, with inline citations back to the exact passage. The model refuses to invent — if it isn't in your documents, it says so." },
+  { Icon: IconLayers, title: "Use any model", body: "Claude, GPT, Gemini, Llama, DeepSeek, Grok — switch per question. Reach for a frontier model on the hard ones, a cheap one on the rest. Switching never re-indexes a thing." },
+  { Icon: IconChart, title: "Engineered retrieval", body: "Hybrid vector + keyword search, reranked, with query rewriting and multi-hop self-ask. Not a toy RAG — and we publish the benchmarks to prove it." },
+  { Icon: IconSearch, title: "Discover sources from the web", body: "NotebookLM can only read what you upload. Banyan searches the web, previews results, and ingests any of them with one click — provenance kept. No source cap, ever." },
   { Icon: Logo, title: "Ask across everything", body: "Query every notebook at once. Citations carry which notebook and source each fact came from, and link straight back." },
   { Icon: IconSparkle, title: "Studio outputs", body: "Turn a notebook into a study guide, FAQ, timeline, or briefing — synthesized across all your sources, grounded and cited." },
   { Icon: IconHeadphones, title: "Customizable Audio Overviews", body: "A two-host podcast of your sources, with selectable voices, tone, and length — the customization NotebookLM won't give you." },
+  { Icon: IconDownload, title: "Export with citations intact", body: "One click to Markdown or JSON — chat, studio outputs, and audio transcripts included, citations preserved. Your research stays yours." },
   { Icon: IconKey, title: "A real REST API", body: "Create notebooks, ingest sources, query, and export — all from a documented API with key auth. No scraping required." },
 ];
 
@@ -105,17 +118,17 @@ export default function Landing() {
               href="/login"
               className="bg-accent text-canvas rounded-xl px-6 py-3 text-sm font-semibold hover:bg-accent-bright transition active:scale-[0.98]"
             >
-              Get started
+              Get started — free
             </Link>
             <Link
-              href="/app"
+              href="/evals"
               className="rounded-xl px-6 py-3 text-sm font-medium border border-edge2 bg-surface/60 text-ink hover:bg-surface2 transition"
             >
-              Skip to the app →
+              See the benchmarks →
             </Link>
           </div>
           <p className="text-[11px] text-faint mt-4">
-            ↑ testing shortcut — jumps straight in, no sign-in
+            Free to start · pay only for the model tokens you use
           </p>
         </div>
       </section>
@@ -142,6 +155,44 @@ export default function Landing() {
         ))}
       </section>
 
+      {/* benchmarks */}
+      <section className="relative z-10 max-w-5xl mx-auto px-8 py-24">
+        <div className="reveal text-center mb-12">
+          <span className="inline-flex items-center gap-2 text-xs text-muted border border-edge rounded-full px-3 py-1 mb-6">
+            <IconChart className="w-3.5 h-3.5 text-accent" /> Measured, not claimed
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+            Most tools show a demo.
+            <br />
+            We show the numbers.
+          </h2>
+          <p className="text-muted mt-4 max-w-2xl mx-auto leading-relaxed">
+            Banyan&apos;s retrieval is benchmarked on <span className="text-ink">HotpotQA</span> — hard multi-hop
+            questions with relevant passages buried among decoys — and graded by a neutral model so the scores
+            can&apos;t flatter themselves.
+          </p>
+        </div>
+        <div className="reveal grid sm:grid-cols-3 gap-4">
+          {BENCH.map((b, i) => (
+            <div
+              key={b.label}
+              className="rounded-2xl border border-edge bg-surface p-6 text-center"
+              style={{ transitionDelay: `${i * 60}ms` }}
+            >
+              <div className="text-4xl font-semibold text-ink tabular-nums">{b.acc}%</div>
+              <div className="text-xs text-faint mt-1">true accuracy</div>
+              <div className="text-sm text-muted mt-4">{b.label}</div>
+              {b.ttft ? <div className="text-[11px] text-faint mt-0.5">{b.ttft}ms to first token</div> : null}
+            </div>
+          ))}
+        </div>
+        <div className="reveal text-center mt-8">
+          <Link href="/evals" className="text-sm text-muted hover:text-ink underline underline-offset-4 transition">
+            See the full methodology, cost, and latency →
+          </Link>
+        </div>
+      </section>
+
       {/* pricing */}
       <section className="relative z-10 max-w-5xl mx-auto px-8 py-24">
         <div className="reveal text-center mb-12">
@@ -149,8 +200,9 @@ export default function Landing() {
             Pay only for what you use
           </h2>
           <p className="text-muted mt-3 max-w-xl mx-auto">
-            The tools are free. You&apos;re billed only for the model tokens you spend —
-            pick a frontier model for the hardest questions, or a cheap one to save.
+            The tools are free — ingestion, search, retrieval, and export cost nothing.
+            You&apos;re billed only for the model tokens you spend. Pick a frontier model for the
+            hardest questions, or a cheap one to save.
           </p>
         </div>
         <div className="grid sm:grid-cols-3 gap-4">
@@ -170,6 +222,10 @@ export default function Landing() {
             </div>
           ))}
         </div>
+        <p className="reveal text-center text-xs text-faint mt-6">
+          Claude shown. GPT, Gemini, Llama, DeepSeek, and Grok are available too via OpenRouter —
+          billed at their real per-call cost.
+        </p>
       </section>
 
       {/* final CTA */}
