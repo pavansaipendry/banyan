@@ -69,7 +69,20 @@ curl -X POST -H "Authorization: Bearer $BANYAN_KEY" -H "Content-Type: applicatio
 
 → `201 { "sourceId", "chunkCount" }` — file (PDF) upload is web-UI only for now.
 
-### Query (grounded Q&A)
+### Query everything (cross-notebook)
+
+Grounded Q&A across **all** notebooks at once. Citations carry `notebookId` /
+`notebookTitle` so you know which notebook each fact came from.
+
+```bash
+curl -X POST -H "Authorization: Bearer $BANYAN_KEY" -H "Content-Type: application/json" \
+  -d '{"question": "What do my sources say about X?"}' \
+  http://localhost:3000/api/v1/query
+```
+
+→ `{ "answer": "…[1]…", "citations": [{ "n", "sourceId", "sourceTitle", "notebookId", "notebookTitle", "snippet" }] }`
+
+### Query a notebook (grounded Q&A)
 
 Stateless: answers only from the notebook's sources, with citations. Does not
 appear in the notebook's chat history.

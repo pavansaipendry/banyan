@@ -112,12 +112,20 @@ export default function Home() {
               </button>
             </div>
           ) : (
-            <button
-              onClick={() => setCreating(true)}
-              className="bg-white text-black rounded-lg px-4 py-2 text-sm font-medium hover:bg-neutral-200"
-            >
-              + New notebook
-            </button>
+            <>
+              <button
+                onClick={() => setCreating(true)}
+                className="bg-white text-black rounded-lg px-4 py-2 text-sm font-medium hover:bg-neutral-200"
+              >
+                + New notebook
+              </button>
+              <Link
+                href="/ask"
+                className="bg-neutral-800 hover:bg-neutral-700 rounded-lg px-4 py-2 text-sm font-medium"
+              >
+                🌐 Ask everything
+              </Link>
+            </>
           )}
         </div>
 

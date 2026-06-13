@@ -6,6 +6,8 @@ export interface RetrievedChunk {
   chunkId: string;
   sourceId: string;
   sourceTitle: string;
+  notebookId?: string; // set on cross-notebook retrieval
+  notebookTitle?: string;
   text: string;
   score: number;
 }
@@ -13,25 +15,31 @@ export interface RetrievedChunk {
 interface ChunkRow {
   id: string;
   source_id: string;
+  notebook_id: string;
   text: string;
   embedding: Buffer;
   source_title: string;
+  notebook_title: string | null;
 }
 
-// Brute-force cosine over the notebook's chunks. Notebook corpora are small
-// (thousands of chunks), so this is fast and needs no vector database.
-export async function retrieve(
-  notebookId: string,
+// Brute-force cosine over chunks; notebookId = null searches every notebook.
+// Corpora are small (thousands of chunks), so this is fast and needs no
+// vector database.
+async function search(
+  notebookId: string | null,
   query: string,
-  topK = 8
+  topK: number
 ): Promise<RetrievedChunk[]> {
   const rows = db
     .prepare(
-      `SELECT c.id, c.source_id, c.text, c.embedding, s.title as source_title
-       FROM chunks c JOIN sources s ON s.id = c.source_id
-       WHERE c.notebook_id = ? AND s.status = 'ready'`
+      `SELECT c.id, c.source_id, c.notebook_id, c.text, c.embedding,
+              s.title as source_title, n.title as notebook_title
+       FROM chunks c
+       JOIN sources s ON s.id = c.source_id
+       JOIN notebooks n ON n.id = c.notebook_id
+       WHERE s.status = 'ready' ${notebookId ? "AND c.notebook_id = ?" : ""}`
     )
-    .all(notebookId) as ChunkRow[];
+    .all(...(notebookId ? [notebookId] : [])) as ChunkRow[];
   if (rows.length === 0) return [];
 
   const [qVec] = await embed([query]);
@@ -45,7 +53,16 @@ export async function retrieve(
     chunkId: row.id,
     sourceId: row.source_id,
     sourceTitle: row.source_title,
+    ...(notebookId
+      ? {}
+      : { notebookId: row.notebook_id, notebookTitle: row.notebook_title ?? undefined }),
     text: row.text,
     score,
   }));
 }
+
+export const retrieve = (notebookId: string, query: string, topK = 8) =>
+  search(notebookId, query, topK);
+
+// Cross-notebook: results carry which notebook each excerpt came from.
+export const retrieveAll = (query: string, topK = 10) => search(null, query, topK);

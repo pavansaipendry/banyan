@@ -124,19 +124,33 @@ NotebookLM has no public API and loses citations on copy-paste. We now have both
 
 ---
 
-## 7. What's next — the roadmap
+## 7. Task 3 — Cross-notebook "Ask everything" (DONE & verified)
 
-Tracked as tasks; full detail in `ROADMAP.md`.
+NotebookLM silos every notebook; you can't query across them. We can.
 
-- **Task 3 — Cross-notebook search.** A global "ask everything across all my notebooks" mode; citations carry which notebook they came from.
-- **Task 5 — Studio outputs.** Generate study guides, FAQs, briefing docs, timelines, and an interactive mind map from your sources.
-- **Task 6 — Audio Overview.** Claude writes a two-host podcast script + TTS, with **selectable voices, tone, and length** (NotebookLM can't customize this).
+- **"🌐 Ask everything"** entry point on the home page → `/ask`, a streaming chat that retrieves across **all** notebooks at once.
+- **Provenance in every citation**: cross-notebook citations carry `notebookId`/`notebookTitle`; the chips read `[n] Notebook › Source` and link straight to that notebook.
+- **Retrieval refactor**: one `search()` does both modes — `retrieve(notebookId, …)` (scoped, unchanged) and `retrieveAll(…)` (all notebooks). The grounded system prompt names the notebook each excerpt came from so Claude can attribute correctly. Verified that scoped notebook queries stay isolated (no cross-leak).
+- **Public API**: `POST /api/v1/query` (no notebook id) answers across everything with provenance-bearing citations; documented in `API.md`.
+- **Files**: `src/lib/retrieval.ts` (`retrieveAll`), `src/lib/answer.ts` (global mode + shared `toCitations`/`citedOnly`), `src/app/api/ask/route.ts` (SSE), `src/app/api/v1/query/route.ts`, `src/app/ask/page.tsx`.
+- **Verified end-to-end**: built "Oceans" + "Mountains" notebooks, asked one question spanning both — answer cited `[1]` from Oceans and `[2]` from Mountains, each tagged with its notebook.
 
-**Recommended order:** Task 3 next (completes the differentiator trio), then studio outputs and audio to reach feature parity-plus.
+This completes the differentiator trio (web search · public API · cross-notebook).
 
 ---
 
-## 8. How to run it
+## 8. What's next — the roadmap
+
+Tracked as tasks; full detail in `ROADMAP.md`.
+
+- **Task 5 — Studio outputs.** Generate study guides, FAQs, briefing docs, timelines, and an interactive mind map from your sources.
+- **Task 6 — Audio Overview.** Claude writes a two-host podcast script + TTS, with **selectable voices, tone, and length** (NotebookLM can't customize this).
+
+**Recommended order:** studio outputs next, then audio to reach feature parity-plus.
+
+---
+
+## 9. How to run it
 
 ```bash
 cd /Users/pavansaipendry/Desktop/Projects/notebooklm-clone

@@ -32,8 +32,10 @@ Set `ANTHROPIC_MODEL=claude-haiku-4-5` in `.env.local` for a cheaper model (defa
 - ✅ **Task 2 (done):** "Discover sources" — web search with one-click ingest, no source cap.
 - ✅ **Task 4 (done):** public REST API with API-key auth ([`API.md`](./API.md)) + one-click
   Markdown/JSON export with citations intact.
-- ⏳ **Next:** cross-notebook ask, studio outputs
-  (study guides / mind maps / timelines), Audio Overview with selectable voices.
+- ✅ **Task 3 (done):** "Ask everything" — cross-notebook chat; citations carry which
+  notebook each fact came from.
+- ⏳ **Next:** studio outputs (study guides / mind maps / timelines),
+  Audio Overview with selectable voices.
 
 ## How it works
 
